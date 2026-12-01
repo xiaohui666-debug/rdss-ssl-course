@@ -45,6 +45,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     train = subparsers.add_parser("train", help="运行 FixMatch 训练与测试")
     _add_common(train)
+    train.add_argument(
+        "--train-seed", type=int, default=None, help="训练种子，缺省取配置中的值"
+    )
     train.add_argument("--device", default="cuda")
 
     return parser
@@ -93,11 +96,18 @@ def _select(config: ExperimentConfig, seed: int) -> None:
     elif method in {"random", "kcenter"}:
         features = standardize(np.load(config.selection.features))
         selector = select_random if method == "random" else select_kcenter
+        started = time.perf_counter()
         indices = selector(features, budget=budget, seed=seed)
+        selection_seconds = round(time.perf_counter() - started, 4)
         save_indices(
             output,
             indices,
-            extra={"method": method, "budget": budget, "seed": seed},
+            extra={
+                "method": method,
+                "budget": budget,
+                "seed": seed,
+                "selection_seconds": selection_seconds,
+            },
         )
     else:
         raise SystemExit(f"未知选择方法：{method}")
@@ -107,13 +117,17 @@ def _select(config: ExperimentConfig, seed: int) -> None:
     print(f"{method} budget={budget} seed={seed} -> {output} ({indices.size} 条)")
 
 
-def _train(config: ExperimentConfig, seed: int, device: str) -> None:
+def _train(
+    config: ExperimentConfig, seed_select: int, seed_train: int, device: str
+) -> None:
     from rdss.fixmatch import run_fixmatch
 
-    indices_path = _indices_path(config, seed)
+    indices_path = _indices_path(config, seed_select)
     if not indices_path.exists():
         raise SystemExit(f"缺少索引文件 {indices_path}，请先运行 select")
 
+    payload = json.loads(indices_path.read_text(encoding="utf-8"))
+    selection_seconds = payload.get("selection_seconds")
     labeled = load_indices(indices_path)
     images, labels, test_images, test_labels = load_cifar10(config.data_root)
     mask = np.ones(labels.size, dtype=bool)
@@ -129,21 +143,28 @@ def _train(config: ExperimentConfig, seed: int, device: str) -> None:
         test_images=test_images,
         test_labels=test_labels,
         config=config.train,
-        seed=config.seed_train,
+        seed=seed_train,
         device_name=device,
+        num_classes=config.num_classes,
     )
+    metrics["selection_seconds"] = selection_seconds
     metrics["train_seconds"] = round(time.time() - started, 1)
-    _write_run(config, seed, metrics)
+    _write_run(config, seed_select, seed_train, metrics)
     print(json.dumps(metrics, ensure_ascii=False, indent=2))
 
 
-def _write_run(config: ExperimentConfig, seed: int, metrics: dict[str, float]) -> None:
-    run_dir = Path("results/runs") / f"{config.name}_seed{seed}"
+def _write_run(
+    config: ExperimentConfig,
+    seed_select: int,
+    seed_train: int,
+    metrics: dict[str, float | None],
+) -> None:
+    run_dir = Path("results/runs") / f"{config.name}_sel{seed_select}_trn{seed_train}"
     run_dir.mkdir(parents=True, exist_ok=True)
     payload = {
         "experiment": config.name,
-        "seed_select": seed,
-        "seed_train": config.seed_train,
+        "seed_select": seed_select,
+        "seed_train": seed_train,
         "git_commit": _git_commit(),
         "command": " ".join(sys.argv),
         "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -187,7 +208,8 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "select":
         _select(config, seed)
     elif args.command == "train":
-        _train(config, seed, args.device)
+        train_seed = config.seed_train if args.train_seed is None else args.train_seed
+        _train(config, seed, train_seed, args.device)
     return 0
 
 
