@@ -1,0 +1,5 @@
+defaults: fixmatch_base.yaml
+name: random_m1000
+selection:
+  method: random
+  budget: 1000

@@ -1,0 +1,5 @@
+defaults: fixmatch_base.yaml
+name: rdss_m1000
+selection:
+  method: rdss
+  budget: 1000
