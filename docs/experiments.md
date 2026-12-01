@@ -15,9 +15,47 @@
 
 ## 已记录实验
 
-| 实验编号 | 研究问题 | 唯一改动 | 结果 | 判断 |
-| --- | --- | --- | --- | --- |
-| 待补 | | | | |
+### 选样阶段（m=250，3 个选择种子）
+
+- 环境：容器 RTX 3090 / 4 核 CPU，torch 2.14.1+cu130，详见 `docs/env.md`
+- 特征：`data/features/cifar10_clip_vit_b32.npy`，`shape=(50000, 768)`，float32
+- 命令：`python -m rdss.cli select --config configs/<method>_m250.yaml --seed <0|1|2>`
+- 索引：`results/indices/<method>_m250_seed<0|1|2>.json`，每个 250 条且无重复
+
+| 方法 | seed 0 | seed 1 | seed 2 | 均值（秒） | 说明 |
+| --- | --- | --- | --- | --- | --- |
+| 随机 | 0.0090 | 0.0090 | 0.0089 | 0.0090 | 无计算开销 |
+| k-center | 13.3311 | 13.3763 | 13.2938 | 13.3337 | 最远点贪心 |
+| RDSS | 125.5906 | 124.9672 | 125.7726 | 125.4435 | 分块 GKHR，`block_size=2048` |
+
+选样耗时由索引文件中的 `selection_seconds` 记录，可直接复核。训练结果待乙补充。
+
+### 选样诊断
+
+对真实索引运行 `diagnose_selection`（类分布、重复特征、最近邻距离、池覆盖度）：
+
+```python
+import json
+
+import numpy as np
+
+from rdss.config import load_config
+from rdss.data import load_cifar10
+from rdss.diagnostics import diagnose_selection
+
+config = load_config("configs/random_m250.yaml")
+features = np.load(config.selection.features)
+_, labels, _, _ = load_cifar10(config.data_root)
+for method in ("random", "kcenter", "rdss"):
+    for seed in (0, 1, 2):
+        path = config.indices_dir / f"{method}_m250_seed{seed}.json"
+        selected = np.asarray(json.loads(path.read_text())["indices"], dtype=np.int64)
+        unselected = np.setdiff1d(np.arange(labels.size), selected)
+        report = diagnose_selection(features, labels, selected, unselected)
+        print(method, seed, report["class_counts"], report["selected_nn_distance"]["mean"])
+```
+
+诊断结果待补充到上表下方。
 
 ## 约定
 

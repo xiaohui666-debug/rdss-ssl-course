@@ -84,11 +84,22 @@ def extract_features(
     return torch.cat(outputs, dim=0).numpy().astype(np.float32)
 
 
+def l2_normalize(features: NDArray[np.float32]) -> NDArray[np.float32]:
+    """按行做 L2 归一化，返回同形状 float32 矩阵。
+
+    RDSS 的 GKHR 使用高斯核 ``exp(-gamma * ||a - b||^2)``，未归一化的
+    768 维特征会让距离平方达到数千量级，核值下溢为 0；先归一化可避免退化。
+    """
+    norms = np.linalg.norm(features, axis=1, keepdims=True) + 1e-12
+    return (features / norms).astype(np.float32, copy=False)
+
+
 def save_features(
     path: Path,
     features: NDArray[np.float32],
     source: str = "transformers CLIPVisionModel clip-vit-base-patch32 pooler_output",
     model_dir: str | Path = "clip-vit-base-patch32",
+    l2_normalized: bool = False,
 ) -> None:
     """保存特征矩阵，并写入可追溯的元数据 sidecar。"""
     path = Path(path)
@@ -101,7 +112,7 @@ def save_features(
         "image_size": CLIP_IMAGE_SIZE,
         "pooling": "pooler_output",
         "transform": ["Resize((224, 224))", "ToTensor()"],
-        "l2_normalized": False,
+        "l2_normalized": l2_normalized,
         "shape": list(features.shape),
         "dtype": str(features.dtype),
         "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
