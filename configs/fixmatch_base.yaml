@@ -9,7 +9,7 @@ selection:
   budget: 250
   features: data/features/cifar10_resnet18.npy
 train:
-  epochs: 64
+  steps: 32768
   batch_size: 64
   lr: 0.03
   weight_decay: 0.0005

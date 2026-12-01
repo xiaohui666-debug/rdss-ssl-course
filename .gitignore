@@ -23,9 +23,10 @@ htmlcov/
 data/raw/
 data/processed/
 data/features/
-runs/
-outputs/
-artifacts/
+# 仅忽略仓库根目录的运行产物；results/runs/ 下的 metrics.json 需要提交
+/runs/
+/outputs/
+/artifacts/
 *.pt
 *.pth
 *.ckpt
