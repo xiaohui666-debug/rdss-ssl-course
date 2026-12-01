@@ -9,7 +9,9 @@ def _toy_features(seed: int = 0, samples: int = 200, dims: int = 8) -> np.ndarra
     return rng.normal(size=(samples, dims))
 
 
-def _reference_rdss(features: np.ndarray, budget: int, gamma: float = 0.5) -> np.ndarray:
+def _reference_rdss(
+    features: np.ndarray, budget: int, gamma: float = 0.5
+) -> np.ndarray:
     """官方 khsample 的小规模直译，用于对拍。
 
     来源：YanhuiAILab/RDSS（Apache-2.0），仅取核心迭代逻辑，不做性能优化。
