@@ -15,6 +15,10 @@ from pathlib import Path
 import numpy as np
 from numpy.typing import NDArray
 
+from rdss.utils import get_logger
+
+logger = get_logger(__name__)
+
 CIFAR10_URL = "https://www.cs.toronto.edu/~kriz/cifar-10-python.tar.gz"
 CIFAR10_ARCHIVE = "cifar-10-python.tar.gz"
 CIFAR10_DIR = "cifar-10-batches-py"
@@ -31,8 +35,10 @@ def download_cifar10(data_root: Path) -> Path:
     data_root.mkdir(parents=True, exist_ok=True)
     archive = data_root / CIFAR10_ARCHIVE
     if not archive.exists():
-        print(f"Downloading CIFAR-10 to {archive} ...")
+        logger.info("下载 CIFAR-10 到 %s", archive)
         urllib.request.urlretrieve(CIFAR10_URL, archive)
+    else:
+        logger.info("复用已下载的 CIFAR-10 压缩包 %s", archive)
 
     with tarfile.open(archive, "r:gz") as tar:
         members = [item for item in tar.getmembers() if CIFAR10_DIR in item.name]
@@ -101,7 +107,7 @@ def save_indices(
 
 
 def load_indices(path: Path) -> NDArray[np.int64]:
-    """读取索引文件并校验数量与唯一性。"""
+    """读取索引文件并校验数量、非空与唯一性。"""
     path = Path(path)
     payload = json.loads(path.read_text(encoding="utf-8"))
     indices = np.asarray(payload["indices"], dtype=np.int64)
@@ -109,6 +115,8 @@ def load_indices(path: Path) -> NDArray[np.int64]:
         raise ValueError(
             f"Index count mismatch in {path}: {indices.size} != {payload['count']}"
         )
+    if indices.size == 0:
+        raise ValueError(f"No indices found in {path}: selection produced nothing")
     if np.unique(indices).size != indices.size:
         raise ValueError(f"Duplicate indices found in {path}")
     if indices.min() < 0:

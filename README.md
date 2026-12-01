@@ -34,16 +34,23 @@
 │   ├── cli.py
 │   ├── config.py
 │   ├── data.py
+│   ├── diagnostics.py
 │   ├── features.py
 │   ├── fixmatch.py
 │   ├── metrics.py
-│   └── selectors.py
-├── tests/
+│   ├── selectors.py
+│   └── utils.py
+├── docs/architecture.md          # 模块边界、数据流与防泄漏约束
+├── tests/                        # 单元测试与冒烟测试
 ├── third_party/README.md         # 官方 RDSS 代码的引入方式
+├── CONTRIBUTING.md               # 分支、提交、PR 与测试流程
 ├── LICENSE
 ├── README.md
 └── pyproject.toml
 ```
+
+模块职责与数据流见 [docs/architecture.md](docs/architecture.md)，协作流程见
+[CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 环境要求
 
