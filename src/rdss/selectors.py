@@ -93,10 +93,9 @@ def select_rdss(
             break
         coefficient = 1.0 / (step + 1)
         kernel_row = _gaussian_kernel(data[index : index + 1], data, gamma)[0]
-        cumulative[available] = (
-            (1.0 - coefficient) * cumulative[available]
-            + coefficient * kernel_row[available]
-        )
+        cumulative[available] = (1.0 - coefficient) * cumulative[
+            available
+        ] + coefficient * kernel_row[available]
 
     return np.sort(np.asarray(selected, dtype=np.int64))
 
@@ -131,7 +130,6 @@ def _kernel_mean(
         kernel_block[local, start + local] = 0.0
         total += kernel_block.sum(axis=0, dtype=np.float64)
     return total / n
-
 
 
 def _check_budget(features: NDArray[np.float32], budget: int) -> None:

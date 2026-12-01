@@ -34,10 +34,9 @@ def _reference_rdss(
         if step == budget - 1:
             break
         coefficient = 1.0 / (step + 1)
-        cumulative[available] = (
-            (1.0 - coefficient) * cumulative[available]
-            + coefficient * kernel[index][available]
-        )
+        cumulative[available] = (1.0 - coefficient) * cumulative[
+            available
+        ] + coefficient * kernel[index][available]
 
     return np.sort(np.asarray(selected))
 
