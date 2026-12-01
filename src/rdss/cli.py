@@ -40,6 +40,11 @@ def build_parser() -> argparse.ArgumentParser:
     extract.add_argument("--batch-size", type=int, default=256)
     extract.add_argument("--device", default="cuda")
     extract.add_argument(
+        "--l2",
+        action="store_true",
+        help="额外保存 L2 归一化版特征（文件名追加 _l2）",
+    )
+    extract.add_argument(
         "--clip-model",
         default="clip-vit-base-patch32",
         help="clip-vit-base-patch32 权重目录（官方默认 ./clip-vit-base-patch32）",
@@ -78,16 +83,24 @@ def _download(config: ExperimentConfig) -> None:
 
 
 def _extract_features(
-    config: ExperimentConfig, batch_size: int, device: str, clip_model: str
+    config: ExperimentConfig,
+    batch_size: int,
+    device: str,
+    clip_model: str,
+    l2: bool = False,
 ) -> None:
-    from rdss.features import extract_features, save_features
+    from rdss.features import extract_features, l2_normalize, save_features
 
     images, _, _, _ = load_cifar10(config.data_root)
     matrix = extract_features(
         images, batch_size=batch_size, device=device, model_dir=clip_model
     )
-    save_features(config.selection.features, matrix, model_dir=clip_model)
-    print(f"features={matrix.shape} -> {config.selection.features}")
+    output = config.selection.features
+    if l2:
+        matrix = l2_normalize(matrix)
+        output = output.with_name(f"{output.stem}_l2{output.suffix}")
+    save_features(output, matrix, model_dir=clip_model, l2_normalized=l2)
+    print(f"features={matrix.shape} -> {output}")
 
 
 def _select(config: ExperimentConfig, seed: int) -> None:
@@ -223,7 +236,9 @@ def main(argv: list[str] | None = None) -> int:
 
     seed = config.seed_select if args.seed is None else args.seed
     if args.command == "extract-features":
-        _extract_features(config, args.batch_size, args.device, args.clip_model)
+        _extract_features(
+            config, args.batch_size, args.device, args.clip_model, l2=args.l2
+        )
     elif args.command == "select":
         _select(config, seed)
     elif args.command == "train":

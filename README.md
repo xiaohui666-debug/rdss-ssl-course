@@ -80,7 +80,7 @@ python -m rdss.cli download-data --config configs/fixmatch_base.yaml
 
 ### 特征模型（CLIP ViT-B/32）
 
-特征抽取与官方 RDSS 仓库的 `get_cifar_feature.py` 一致：`CLIPVisionModel` 的 `pooler_output`，输入 `Resize((224, 224))` + `ToTensor()`，不做 L2 归一化。先把权重下载到仓库根目录：
+特征抽取与官方 RDSS 仓库的 `get_cifar_feature.py` 一致：`CLIPVisionModel` 的 `pooler_output`，输入 `Resize((224, 224))` + `ToTensor()`。默认保存未归一化特征；需要分工表要求的 L2 版本时加 `--l2`，会额外写出 `cifar10_clip_vit_b32_l2.npy`（文件名追加 `_l2`）。先把权重下载到仓库根目录：
 
 ```powershell
 $env:HF_ENDPOINT = "https://hf-mirror.com"
@@ -94,6 +94,9 @@ huggingface-cli download openai/clip-vit-base-patch32 --local-dir clip-vit-base-
 ```powershell
 # 1. 导出 CLIP 冻结特征（只需做一次，输出 (50000, 768)）
 python -m rdss.cli extract-features --config configs/random_m250.yaml --device cuda --clip-model clip-vit-base-patch32
+
+# 1b. 需要 L2 归一化版本时追加 --l2，额外生成 data/features/cifar10_clip_vit_b32_l2.npy
+python -m rdss.cli extract-features --config configs/random_m250.yaml --device cuda --clip-model clip-vit-base-patch32 --l2
 
 # 2. 选择 m=250 个样本，索引写入 results/indices/
 python -m rdss.cli select --config configs/random_m250.yaml --seed 0
