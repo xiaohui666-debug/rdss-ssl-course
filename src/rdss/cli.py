@@ -35,10 +35,15 @@ def build_parser() -> argparse.ArgumentParser:
     download = subparsers.add_parser("download-data", help="下载并解压 CIFAR-10")
     download.add_argument("--config", type=Path, required=True)
 
-    extract = subparsers.add_parser("extract-features", help="导出冻结特征")
+    extract = subparsers.add_parser("extract-features", help="导出 CLIP 冻结特征")
     _add_common(extract)
     extract.add_argument("--batch-size", type=int, default=256)
     extract.add_argument("--device", default="cuda")
+    extract.add_argument(
+        "--clip-model",
+        default="clip-vit-base-patch32",
+        help="clip-vit-base-patch32 权重目录（官方默认 ./clip-vit-base-patch32）",
+    )
 
     select = subparsers.add_parser("select", help="生成或校验选样索引")
     _add_common(select)
@@ -72,12 +77,16 @@ def _download(config: ExperimentConfig) -> None:
     print(f"test={test_images.shape} labels={test_labels.shape}")
 
 
-def _extract_features(config: ExperimentConfig, batch_size: int, device: str) -> None:
+def _extract_features(
+    config: ExperimentConfig, batch_size: int, device: str, clip_model: str
+) -> None:
     from rdss.features import extract_features, save_features
 
     images, _, _, _ = load_cifar10(config.data_root)
-    matrix = extract_features(images, batch_size=batch_size, device=device)
-    save_features(config.selection.features, matrix)
+    matrix = extract_features(
+        images, batch_size=batch_size, device=device, model_dir=clip_model
+    )
+    save_features(config.selection.features, matrix, model_dir=clip_model)
     print(f"features={matrix.shape} -> {config.selection.features}")
 
 
@@ -204,7 +213,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "download-data":
         _download(config)
     elif args.command == "extract-features":
-        _extract_features(config, args.batch_size, args.device)
+        _extract_features(config, args.batch_size, args.device, args.clip_model)
     elif args.command == "select":
         _select(config, seed)
     elif args.command == "train":

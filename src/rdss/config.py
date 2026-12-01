@@ -19,7 +19,7 @@ class SelectionConfig:
 
     method: str = "random"
     budget: int = 250
-    features: Path = Path("data/features/cifar10_resnet18.npy")
+    features: Path = Path("data/features/cifar10_clip_vit_b32.npy")
 
 
 @dataclass(frozen=True)
