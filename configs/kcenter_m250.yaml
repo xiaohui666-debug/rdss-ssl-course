@@ -1,0 +1,5 @@
+defaults: fixmatch_base.yaml
+name: kcenter_m250
+selection:
+  method: kcenter
+  budget: 250

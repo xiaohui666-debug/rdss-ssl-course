@@ -1,0 +1,17 @@
+name: fixmatch_base
+data_root: data/raw
+seed_select: 0
+seed_train: 0
+num_classes: 10
+indices_dir: results/indices
+selection:
+  method: random
+  budget: 250
+  features: data/features/cifar10_resnet18.npy
+train:
+  epochs: 64
+  batch_size: 64
+  lr: 0.03
+  weight_decay: 0.0005
+  tau: 0.95
+  lambda_u: 1.0

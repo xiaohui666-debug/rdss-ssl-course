@@ -1,0 +1,246 @@
+"""FixMatch 训练器（课程规模，CIFAR-10 32x32）。
+
+与论文的差异必须显式记录：
+- 主干是可从小样本跑通的小型 CNN，而非 Wide ResNet-28-8；
+- 每个有标注 batch 只配一个无标注 batch（论文为 mu=7）；
+- 训练轮数按课程算力缩减。
+"""
+
+from __future__ import annotations
+
+import random
+
+import numpy as np
+import torch
+import torch.nn.functional as functional
+from numpy.typing import NDArray
+from torch import nn
+from torch.utils.data import DataLoader, Dataset
+from torchvision import transforms
+
+from rdss.config import TrainConfig
+
+IMAGENET_MEAN = (0.485, 0.456, 0.406)
+IMAGENET_STD = (0.229, 0.224, 0.225)
+
+
+class LabeledCifar(Dataset):
+    """只暴露被选中的有标注样本。"""
+
+    def __init__(
+        self,
+        images: NDArray[np.uint8],
+        labels: NDArray[np.int64],
+        indices: NDArray[np.int64],
+        transform: transforms.Compose,
+    ) -> None:
+        self.images = images
+        self.labels = labels
+        self.indices = indices
+        self.transform = transform
+
+    def __len__(self) -> int:
+        return int(self.indices.size)
+
+    def __getitem__(self, position: int) -> tuple[torch.Tensor, int]:
+        index = int(self.indices[position])
+        return self.transform(self.images[index]), int(self.labels[index])
+
+
+class UnlabeledCifar(Dataset):
+    """同时返回弱增强与强增强视图，标签不暴露给训练器。"""
+
+    def __init__(
+        self,
+        images: NDArray[np.uint8],
+        indices: NDArray[np.int64],
+        weak: transforms.Compose,
+        strong: transforms.Compose,
+    ) -> None:
+        self.images = images
+        self.indices = indices
+        self.weak = weak
+        self.strong = strong
+
+    def __len__(self) -> int:
+        return int(self.indices.size)
+
+    def __getitem__(
+        self, position: int
+    ) -> tuple[tuple[torch.Tensor, torch.Tensor], int]:
+        image = self.images[int(self.indices[position])]
+        return (self.weak(image), self.strong(image)), 0
+
+
+class SmallCNN(nn.Module):
+    """课程规模的分类主干，3 个卷积阶段 + 全局池化。"""
+
+    def __init__(self, num_classes: int = 10, width: int = 64) -> None:
+        super().__init__()
+        self.features = nn.Sequential(
+            _conv_block(3, width),
+            _conv_block(width, width * 2),
+            _conv_block(width * 2, width * 4),
+        )
+        self.classifier = nn.Linear(width * 4, num_classes)
+
+    def forward(self, inputs: torch.Tensor) -> torch.Tensor:
+        features = self.features(inputs)
+        pooled = functional.adaptive_avg_pool2d(features, 1).flatten(1)
+        return self.classifier(pooled)
+
+
+def _conv_block(in_channels: int, out_channels: int) -> nn.Sequential:
+    return nn.Sequential(
+        nn.Conv2d(in_channels, out_channels, 3, padding=1, bias=False),
+        nn.BatchNorm2d(out_channels),
+        nn.ReLU(inplace=True),
+        nn.Conv2d(out_channels, out_channels, 3, padding=1, bias=False),
+        nn.BatchNorm2d(out_channels),
+        nn.ReLU(inplace=True),
+        nn.MaxPool2d(2),
+    )
+
+
+def _build_transforms() -> tuple[
+    transforms.Compose, transforms.Compose, transforms.Compose
+]:
+    normalize = transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD)
+    weak = transforms.Compose(
+        [
+            transforms.ToPILImage(),
+            transforms.RandomCrop(32, padding=4),
+            transforms.RandomHorizontalFlip(),
+            transforms.ToTensor(),
+            normalize,
+        ]
+    )
+    strong = transforms.Compose(
+        [
+            transforms.ToPILImage(),
+            transforms.RandomCrop(32, padding=4),
+            transforms.RandomHorizontalFlip(),
+            transforms.RandAugment(num_ops=2, magnitude=10),
+            transforms.ToTensor(),
+            normalize,
+        ]
+    )
+    evaluate = transforms.Compose(
+        [
+            transforms.ToPILImage(),
+            transforms.ToTensor(),
+            normalize,
+        ]
+    )
+    return weak, strong, evaluate
+
+
+def seed_everything(seed: int) -> None:
+    """固定 Python、NumPy 与 PyTorch 的随机种子。"""
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
+
+
+def evaluate(model: nn.Module, loader: DataLoader, device: torch.device) -> float:
+    """在给定数据集上计算准确率。"""
+    model.eval()
+    correct = 0
+    total = 0
+    with torch.no_grad():
+        for inputs, targets in loader:
+            inputs = inputs.to(device)
+            targets = targets.to(device)
+            predictions = model(inputs).argmax(dim=1)
+            correct += int((predictions == targets).sum())
+            total += int(targets.numel())
+    return correct / total if total else 0.0
+
+
+def run_fixmatch(
+    images: NDArray[np.uint8],
+    labels: NDArray[np.int64],
+    labeled_indices: NDArray[np.int64],
+    unlabeled_indices: NDArray[np.int64],
+    test_images: NDArray[np.uint8],
+    test_labels: NDArray[np.int64],
+    config: TrainConfig,
+    seed: int,
+    device_name: str = "cuda",
+) -> dict[str, float]:
+    """训练 FixMatch 并返回测试集指标。"""
+    if device_name == "cuda" and not torch.cuda.is_available():
+        device_name = "cpu"
+    device = torch.device(device_name)
+    seed_everything(seed)
+
+    weak, strong, evaluate_transform = _build_transforms()
+    labeled_dataset = LabeledCifar(images, labels, labeled_indices, weak)
+    unlabeled_dataset = UnlabeledCifar(images, unlabeled_indices, weak, strong)
+    test_dataset = LabeledCifar(
+        test_images,
+        test_labels,
+        np.arange(test_labels.size, dtype=np.int64),
+        evaluate_transform,
+    )
+
+    labeled_loader = DataLoader(
+        labeled_dataset,
+        batch_size=config.batch_size,
+        shuffle=True,
+        num_workers=0,
+        drop_last=True,
+    )
+    unlabeled_loader = DataLoader(
+        unlabeled_dataset,
+        batch_size=config.batch_size,
+        shuffle=True,
+        num_workers=0,
+        drop_last=True,
+    )
+    test_loader = DataLoader(test_dataset, batch_size=256, shuffle=False, num_workers=0)
+
+    model = SmallCNN().to(device)
+    optimizer = torch.optim.SGD(
+        model.parameters(),
+        lr=config.lr,
+        momentum=0.9,
+        weight_decay=config.weight_decay,
+        nesterov=True,
+    )
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
+        optimizer, T_max=config.epochs
+    )
+
+    for _ in range(config.epochs):
+        model.train()
+        unlabeled_iterator = iter(unlabeled_loader)
+        for inputs, targets in labeled_loader:
+            try:
+                (weak_images, strong_images), _ = next(unlabeled_iterator)
+            except StopIteration:
+                unlabeled_iterator = iter(unlabeled_loader)
+                (weak_images, strong_images), _ = next(unlabeled_iterator)
+
+            inputs = inputs.to(device)
+            targets = targets.to(device)
+            weak_images = weak_images.to(device)
+            strong_images = strong_images.to(device)
+
+            supervised = functional.cross_entropy(model(inputs), targets)
+            with torch.no_grad():
+                probabilities = torch.softmax(model(weak_images), dim=1)
+                confidence, pseudo_labels = probabilities.max(dim=1)
+                mask = (confidence >= config.tau).float()
+            unsupervised = functional.cross_entropy(
+                model(strong_images), pseudo_labels, reduction="none"
+            )
+            loss = supervised + config.lambda_u * (unsupervised * mask).mean()
+
+            optimizer.zero_grad()
+            loss.backward()
+            optimizer.step()
+        scheduler.step()
+
+    return {"test_accuracy": evaluate(model, test_loader, device)}

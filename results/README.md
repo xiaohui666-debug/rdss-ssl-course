@@ -1,0 +1,16 @@
+# results 目录
+
+```text
+results/
+├── indices/     # 选样索引 JSON，必须提交，便于审查是否更换未标注池
+├── runs/        # 每次训练的 metrics.json，提交；模型权重不入库
+├── summary.csv  # 由 scripts/summarize.py 生成
+└── summary.md   # 由 scripts/summarize.py 生成
+```
+
+约定：
+
+- 索引文件名固定为 `<method>_m<budget>_seed<seed>.json`。
+- `runs/<实验名>_seed<种子>/metrics.json` 必须包含 git commit 与完整命令。
+- 汇总表只能由脚本生成，不允许手工抄写均值。
+- `*.pt`、`*.npy` 等大文件已在 `.gitignore` 中排除。

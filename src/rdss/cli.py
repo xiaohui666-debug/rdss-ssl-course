@@ -1,0 +1,195 @@
+"""命令行入口。
+
+用法示例::
+
+    python -m rdss.cli download-data --config configs/fixmatch_base.yaml
+    python -m rdss.cli extract-features --config configs/random_m250.yaml
+    python -m rdss.cli select --config configs/random_m250.yaml --seed 0
+    python -m rdss.cli train --config configs/random_m250.yaml --seed 0
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+import time
+from dataclasses import asdict
+from datetime import datetime, timezone
+from pathlib import Path
+
+import numpy as np
+
+from rdss.config import ExperimentConfig, load_config
+from rdss.data import load_cifar10, load_indices, save_indices
+from rdss.selectors import select_kcenter, select_random, standardize
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="rdss", description="RDSS + FixMatch 课程复现"
+    )
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    download = subparsers.add_parser("download-data", help="下载并解压 CIFAR-10")
+    download.add_argument("--config", type=Path, required=True)
+
+    extract = subparsers.add_parser("extract-features", help="导出冻结特征")
+    _add_common(extract)
+    extract.add_argument("--batch-size", type=int, default=256)
+    extract.add_argument("--device", default="cuda")
+
+    select = subparsers.add_parser("select", help="生成或校验选样索引")
+    _add_common(select)
+
+    train = subparsers.add_parser("train", help="运行 FixMatch 训练与测试")
+    _add_common(train)
+    train.add_argument("--device", default="cuda")
+
+    return parser
+
+
+def _add_common(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--config", type=Path, required=True, help="实验配置路径")
+    parser.add_argument(
+        "--seed", type=int, default=None, help="选择种子，缺省取配置中的值"
+    )
+
+
+def _indices_path(config: ExperimentConfig, seed: int) -> Path:
+    method = config.selection.method
+    budget = config.selection.budget
+    return config.indices_dir / f"{method}_m{budget}_seed{seed}.json"
+
+
+def _download(config: ExperimentConfig) -> None:
+    images, labels, test_images, test_labels = load_cifar10(config.data_root)
+    print(f"train={images.shape} labels={labels.shape}")
+    print(f"test={test_images.shape} labels={test_labels.shape}")
+
+
+def _extract_features(config: ExperimentConfig, batch_size: int, device: str) -> None:
+    from rdss.features import extract_features, save_features
+
+    images, _, _, _ = load_cifar10(config.data_root)
+    matrix = extract_features(images, batch_size=batch_size, device=device)
+    save_features(config.selection.features, matrix)
+    print(f"features={matrix.shape} -> {config.selection.features}")
+
+
+def _select(config: ExperimentConfig, seed: int) -> None:
+    method = config.selection.method
+    budget = config.selection.budget
+    output = _indices_path(config, seed)
+
+    if method == "rdss":
+        if not output.exists():
+            raise SystemExit(
+                f"未找到官方 RDSS 索引：{output}\n"
+                "请先按 third_party/README.md 运行官方 GKHR，并把索引导出到该路径。"
+            )
+        indices = load_indices(output)
+    elif method in {"random", "kcenter"}:
+        features = standardize(np.load(config.selection.features))
+        selector = select_random if method == "random" else select_kcenter
+        indices = selector(features, budget=budget, seed=seed)
+        save_indices(
+            output,
+            indices,
+            extra={"method": method, "budget": budget, "seed": seed},
+        )
+    else:
+        raise SystemExit(f"未知选择方法：{method}")
+
+    if indices.size != budget:
+        raise SystemExit(f"索引数量 {indices.size} 与预算 {budget} 不一致")
+    print(f"{method} budget={budget} seed={seed} -> {output} ({indices.size} 条)")
+
+
+def _train(config: ExperimentConfig, seed: int, device: str) -> None:
+    from rdss.fixmatch import run_fixmatch
+
+    indices_path = _indices_path(config, seed)
+    if not indices_path.exists():
+        raise SystemExit(f"缺少索引文件 {indices_path}，请先运行 select")
+
+    labeled = load_indices(indices_path)
+    images, labels, test_images, test_labels = load_cifar10(config.data_root)
+    mask = np.ones(labels.size, dtype=bool)
+    mask[labeled] = False
+    unlabeled = np.flatnonzero(mask)
+
+    started = time.time()
+    metrics = run_fixmatch(
+        images=images,
+        labels=labels,
+        labeled_indices=labeled,
+        unlabeled_indices=unlabeled,
+        test_images=test_images,
+        test_labels=test_labels,
+        config=config.train,
+        seed=config.seed_train,
+        device_name=device,
+    )
+    metrics["train_seconds"] = round(time.time() - started, 1)
+    _write_run(config, seed, metrics)
+    print(json.dumps(metrics, ensure_ascii=False, indent=2))
+
+
+def _write_run(config: ExperimentConfig, seed: int, metrics: dict[str, float]) -> None:
+    run_dir = Path("results/runs") / f"{config.name}_seed{seed}"
+    run_dir.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "experiment": config.name,
+        "seed_select": seed,
+        "seed_train": config.seed_train,
+        "git_commit": _git_commit(),
+        "command": " ".join(sys.argv),
+        "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "selection": {
+            "method": config.selection.method,
+            "budget": config.selection.budget,
+            "features": str(config.selection.features),
+        },
+        "train": asdict(config.train),
+        "metrics": metrics,
+    }
+    target = run_dir / "metrics.json"
+    target.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    print(f"metrics -> {target}")
+
+
+def _git_commit() -> str:
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
+    return result.stdout.strip()
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    config = load_config(args.config)
+    seed = config.seed_select if args.seed is None else args.seed
+
+    if args.command == "download-data":
+        _download(config)
+    elif args.command == "extract-features":
+        _extract_features(config, args.batch_size, args.device)
+    elif args.command == "select":
+        _select(config, seed)
+    elif args.command == "train":
+        _train(config, seed, args.device)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

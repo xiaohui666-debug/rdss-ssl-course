@@ -1,0 +1,167 @@
+# RDSS + FixMatch 课程复现（CIFAR-10）
+
+在固定标签预算下，比较随机抽样、k-center 与 RDSS 选样对 FixMatch 半监督图像分类的影响，回答“选样质量是否比随机更重要”。
+
+## 问题与方法
+
+- 研究问题：同一标签预算、同一 FixMatch 配方下，RDSS 是否优于随机选择？
+- H1：RDSS 的平均准确率高于随机选择。
+- H2：只追求代表性会选到重复样本，加入多样性项后类别与特征覆盖更好。
+- H3：选样收益依赖特征质量，所有方法必须共用同一个冻结特征抽取器。
+
+流程分两阶段：先从未标注池中选择 `m` 个样本并“揭示”标签，再用完全相同的 FixMatch 配置训练。选样函数只接收特征，拿不到标签，这一点由 `tests/test_no_leak.py` 保证。
+
+## 项目结构
+
+```text
+.
+├── .github/
+│   ├── workflows/ci.yml
+│   ├── PULL_REQUEST_TEMPLATE.md
+│   └── ISSUE_TEMPLATE/task.md
+├── configs/
+│   ├── fixmatch_base.yaml        # 唯一的基础超参来源
+│   ├── random_m250.yaml
+│   ├── kcenter_m250.yaml
+│   └── rdss_m250.yaml
+├── data/README.md                # 数据卡，原始数据不入库
+├── docs/experiments.md           # 实验记录
+├── results/                      # 索引、汇总表、运行指标
+├── scripts/
+│   ├── run_matrix.py
+│   └── summarize.py
+├── src/rdss/
+│   ├── cli.py
+│   ├── config.py
+│   ├── data.py
+│   ├── features.py
+│   ├── fixmatch.py
+│   ├── metrics.py
+│   └── selectors.py
+├── tests/
+├── third_party/README.md         # 官方 RDSS 代码的引入方式
+├── LICENSE
+├── README.md
+└── pyproject.toml
+```
+
+## 环境要求
+
+- Python 3.9 及以上（课程建议 3.10/3.11；本仓库在 3.9.13 上验证过）
+- PyTorch 2.x，有 GPU 时使用 CUDA 11.8/12.x
+- 其余依赖由 `pyproject.toml` 声明
+
+## 安装
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -e ".[dev]"
+python -m pip install -e ".[train]"
+```
+
+`train` 是可选依赖：不跑训练时不必安装 PyTorch，CI 也只用 `dev`。
+
+## 数据准备
+
+```powershell
+python -m rdss.cli download-data --config configs/fixmatch_base.yaml
+```
+
+数据下载到 `data/raw/`，已被 `.gitignore` 排除。数据集信息记录在 `data/README.md`。
+
+## 快速开始
+
+```powershell
+# 1. 导出冻结特征（只需做一次）
+python -m rdss.cli extract-features --config configs/random_m250.yaml --device cuda
+
+# 2. 选择 m=250 个样本，索引写入 results/indices/
+python -m rdss.cli select --config configs/random_m250.yaml --seed 0
+
+# 3. 用同一份 FixMatch 配置训练并评估
+python -m rdss.cli train --config configs/random_m250.yaml --seed 0
+```
+
+预期输出：`select` 打印索引条数；`train` 打印测试准确率并写出 `results/runs/<实验名>_seed<种子>/metrics.json`。
+
+## 选样方法
+
+| 方法 | 实现位置 | 说明 |
+| --- | --- | --- |
+| 随机 | `select_random` | baseline |
+| k-center | `select_kcenter` | 最远点贪心，只关注覆盖度 |
+| RDSS | 官方仓库 | 运行官方 GKHR 后把索引导出到 `results/indices/rdss_m250_seed<种子>.json` |
+
+RDSS 的索引不由本仓库生成，避免与官方实现产生第二个“事实来源”。导出方式见 `third_party/README.md`。
+
+## 批量实验
+
+```powershell
+python scripts/run_matrix.py `
+  --configs configs/random_m250.yaml configs/kcenter_m250.yaml configs/rdss_m250.yaml `
+  --seeds 0 1 2 --device cuda
+```
+
+## 汇总主表
+
+```powershell
+python scripts/summarize.py
+```
+
+生成 `results/summary.csv` 和 `results/summary.md`。主表只能由脚本从原始 `metrics.json` 生成。
+
+## 测试与代码检查
+
+```powershell
+ruff format .
+ruff check .
+pytest -q
+ruff format --check .
+```
+
+CI 在每次 push 到 `main` 和每个 PR 上执行 `ruff check`、`ruff format --check` 与 `pytest`，不运行训练。
+
+## 主要结果
+
+| 预算 | 方法 | 种子数 | 测试准确率 | 选样耗时 |
+| --- | --- | --- | --- | --- |
+| m=250 | 随机 | 待补 | 待补 | 待补 |
+| m=250 | k-center | 待补 | 待补 | 待补 |
+| m=250 | RDSS | 待补 | 待补 | 待补 |
+
+所有数字由 `scripts/summarize.py` 生成，报告均值与标准差。
+
+## 复现记录
+
+每次训练都会写出 `results/runs/<实验名>_seed<种子>/metrics.json`，包含：实验名、选择种子与训练种子、git commit、完整命令、选样配置、训练超参与最终指标。选样索引保存在 `results/indices/`，可直接审查是否更换过未标注池。
+
+## 团队分工
+
+| 成员 | 角色 | 主要负责 |
+| --- | --- | --- |
+| 待填 | 项目协调 / 实验与写作 | Issue 看板、周报、论文、答辩 |
+| 待填 | 数据与评测 | 数据脚本、划分与索引、指标与测试 |
+| 待填 | 模型与训练 | 选样、FixMatch 训练器、消融与效率统计 |
+
+## 已知限制
+
+- 主干为课程规模的小型 CNN，训练轮数缩减，不宣称复现论文的绝对数值。
+- 每个有标注 batch 只配一个无标注 batch（论文为 `mu=7`）。
+- 仅评估 CIFAR-10 与两种标签预算，结论不外推到其他数据集。
+- 选样方法的随机性与训练随机性分别记录，但外层种子数受算力限制。
+
+## 数据与第三方代码来源
+
+- CIFAR-10：<https://www.cs.toronto.edu/~kriz/cifar.html>
+- RDSS 官方代码：<https://github.com/YanhuiAILab/RDSS>，引入方式与许可证见 `third_party/README.md`
+- FixMatch：Sohn et al., *FixMatch: Simplifying Semi-Supervised Learning with Consistency and Confidence*, NeurIPS 2020
+
+## 生成式 AI 使用说明
+
+待补：记录使用了哪些工具、用于哪些环节（解释、调试、语言润色），以及人工核验方式。
+
+## 许可证
+
+MIT，见 `LICENSE`。`third_party/` 下的代码遵循其原始许可证。
