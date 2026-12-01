@@ -92,7 +92,7 @@ huggingface-cli download openai/clip-vit-base-patch32 --local-dir clip-vit-base-
 ## 快速开始
 
 ```powershell
-# 1. 导出 CLIP 冻结特征（只需做一次，输出 (50000, 512)）
+# 1. 导出 CLIP 冻结特征（只需做一次，输出 (50000, 768)）
 python -m rdss.cli extract-features --config configs/random_m250.yaml --device cuda --clip-model clip-vit-base-patch32
 
 # 2. 选择 m=250 个样本，索引写入 results/indices/

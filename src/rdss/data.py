@@ -19,7 +19,9 @@ from rdss.utils import get_logger
 
 logger = get_logger(__name__)
 
-CIFAR10_URL = "https://www.cs.toronto.edu/~kriz/cifar-10-python.tar.gz"
+# 官方源 cs.toronto.edu 在容器网络不可达，改用实测可用的镜像；
+# 下载后按 data/README.md 记录的文件大小与 MD5 校验完整性。
+CIFAR10_URL = "https://dataset.bj.bcebos.com/cifar/cifar-10-python.tar.gz"
 CIFAR10_ARCHIVE = "cifar-10-python.tar.gz"
 CIFAR10_DIR = "cifar-10-batches-py"
 NUM_TRAIN = 50000

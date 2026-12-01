@@ -5,7 +5,7 @@
 - 模型：``transformers.CLIPVisionModel``，权重目录 ``clip-vit-base-patch32``；
 - 预处理：``Resize((224, 224))`` + ``ToTensor()``，官方未做 CLIP 均值方差归一化，
   本仓库同样不做；
-- 输出：``model(images).pooler_output``，维度 512；
+- 输出：``model(images).pooler_output``，维度 768；
 - 只处理 CIFAR-10 官方训练集 50000 张，测试集不参与特征抽取。
 
 官方脚本用 ``CLIPVisionModel(config)`` 随机初始化后再前向，这里改用
@@ -48,7 +48,7 @@ def extract_features(
     device: str = "cuda",
     model_dir: str | Path = "clip-vit-base-patch32",
 ) -> NDArray[np.float32]:
-    """用 CLIP ViT-B/32 抽取特征，返回 (n, 512) float32。
+    """用 CLIP ViT-B/32 抽取特征，返回 (n, 768) float32。
 
     特征抽取阶段关闭梯度并使用 eval 模式，保证所有选样方法拿到完全相同的
     输入特征。
