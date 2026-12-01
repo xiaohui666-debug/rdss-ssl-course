@@ -23,19 +23,24 @@ def main() -> int:
 
     for config in args.configs:
         for seed in args.seeds:
-            common = [
-                sys.executable,
-                "-m",
-                "rdss.cli",
-                "--config",
-                str(config),
-                "--seed",
-                str(seed),
-            ]
+            common = ["--config", str(config), "--seed", str(seed)]
             print(f"[select] {config} seed={seed}")
-            subprocess.run([*common, "select"], check=True)
+            subprocess.run(
+                [sys.executable, "-m", "rdss.cli", "select", *common], check=True
+            )
             print(f"[train] {config} seed={seed}")
-            subprocess.run([*common, "train", "--device", args.device], check=True)
+            subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "rdss.cli",
+                    "train",
+                    *common,
+                    "--device",
+                    args.device,
+                ],
+                check=True,
+            )
     return 0
 
 
