@@ -1,6 +1,7 @@
 # 第三方代码：官方 RDSS
 
-本仓库不复制官方实现到 `src/`，避免“看起来像自己写的”。RDSS 选样通过官方仓库生成索引后导入。
+本仓库不复制官方实现到 `src/`，避免“看起来像自己写的”。RDSS 选样由
+`src/rdss/selectors.py` 的 `select_rdss` 分块实现，官方代码仅作为算法参考与对拍对象。
 
 ## 引入方式
 
@@ -16,21 +17,17 @@ git commit -m "chore(third_party): pin RDSS at <commit>"
 ## 必须记录
 
 - 官方仓库地址与锁定 commit。
-- 许可证：**提交前先确认官方仓库的 LICENSE**。若没有许可证，不要复制其代码，只通过子模块引用并在报告中说明。
+- 许可证：已确认官方仓库为 **Apache-2.0**（`LICENSE`，11357 字节），引用时保留声明。
 - 修改内容：如修改了官方脚本，逐条记录文件与改动。
 
 ## 生成索引
 
-1. 按官方 README 准备特征与数据。
-2. 运行官方 GKHR / RDSS 选择脚本。
-3. 把输出索引导出为 JSON：
+RDSS 索引由本仓库生成，无需运行官方脚本：
 
-```json
-{
-  "count": 250,
-  "indices": [12, 45, 78]
-}
+```bash
+python -m rdss.cli select --config configs/rdss_m250.yaml --seed 0
 ```
 
-4. 保存为 `results/indices/rdss_m250_seed<种子>.json`。
-5. 运行 `python -m rdss.cli select --config configs/rdss_m250.yaml --seed <种子>` 校验数量与唯一性。
+输出写入 `results/indices/rdss_m250_seed<种子>.json`。算法与官方 `khsample`
+的一致性由 `tests/test_selectors.py::test_rdss_matches_official_khsample_logic`
+在小规模上做逐位对拍。

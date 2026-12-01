@@ -9,7 +9,7 @@ from rdss.selectors import select_kcenter, select_random, standardize
 
 
 def test_selectors_do_not_accept_labels() -> None:
-    for name in ("select_random", "select_kcenter"):
+    for name in ("select_random", "select_kcenter", "select_rdss"):
         parameters = inspect.signature(getattr(selectors, name)).parameters
         assert "labels" not in parameters
         assert "y" not in parameters

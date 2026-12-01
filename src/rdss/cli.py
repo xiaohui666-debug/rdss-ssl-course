@@ -23,7 +23,7 @@ import numpy as np
 
 from rdss.config import ExperimentConfig, load_config
 from rdss.data import load_cifar10, load_indices, save_indices
-from rdss.selectors import select_kcenter, select_random, standardize
+from rdss.selectors import select_kcenter, select_random, select_rdss, standardize
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -96,12 +96,20 @@ def _select(config: ExperimentConfig, seed: int) -> None:
     output = _indices_path(config, seed)
 
     if method == "rdss":
-        if not output.exists():
-            raise SystemExit(
-                f"未找到官方 RDSS 索引：{output}\n"
-                "请先按 third_party/README.md 运行官方 GKHR，并把索引导出到该路径。"
-            )
-        indices = load_indices(output)
+        features = np.load(config.selection.features)
+        started = time.perf_counter()
+        indices = select_rdss(features, budget=budget)
+        selection_seconds = round(time.perf_counter() - started, 4)
+        save_indices(
+            output,
+            indices,
+            extra={
+                "method": method,
+                "budget": budget,
+                "seed": seed,
+                "selection_seconds": selection_seconds,
+            },
+        )
     elif method in {"random", "kcenter"}:
         features = standardize(np.load(config.selection.features))
         selector = select_random if method == "random" else select_kcenter

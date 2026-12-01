@@ -57,6 +57,83 @@ def standardize(features: NDArray[np.float32]) -> NDArray[np.float32]:
     return ((features - mean) / std).astype(np.float32, copy=False)
 
 
+def select_rdss(
+    features: NDArray[np.float32],
+    budget: int,
+    gamma: float = 0.5,
+    alpha: float | None = None,
+    block_size: int = 2048,
+) -> NDArray[np.int64]:
+    """RDSS 的 GKHR 选样，分块实现以对齐官方 ``khsample``。
+
+    官方实现（Apache-2.0）会一次性构造 ``(N, N)`` 高斯核矩阵，50000 个样本时
+    约 20 GB，超出容器内存。这里分块累加 ``mu``，每轮只计算被选样本与剩余
+    样本的核值，峰值内存约 ``block_size * N * 4`` 字节。
+
+    与官方脚本的差异：官方直接使用未归一化的 CLIP ``pooler_output``，本实现
+    先做 L2 归一化，避免 ``exp(-0.5 * d^2)`` 下溢导致选样静默退化。
+    """
+    _check_budget(features, budget)
+    data = _l2_normalize(np.asarray(features, dtype=np.float32))
+    n = data.shape[0]
+    if alpha is None:
+        alpha = 1.0 - 1.0 / np.sqrt(budget)
+
+    mu = _kernel_mean(data, gamma=gamma, block_size=block_size)
+    cumulative = np.zeros(n, dtype=np.float64)
+    available = np.ones(n, dtype=bool)
+    selected: list[int] = []
+
+    for step in range(budget):
+        score = np.where(available, cumulative - alpha * mu, np.inf)
+        index = int(np.argmin(score))
+        selected.append(index)
+        available[index] = False
+        if step == budget - 1:
+            break
+        coefficient = 1.0 / (step + 1)
+        kernel_row = _gaussian_kernel(data[index : index + 1], data, gamma)[0]
+        cumulative[available] = (
+            (1.0 - coefficient) * cumulative[available]
+            + coefficient * kernel_row[available]
+        )
+
+    return np.sort(np.asarray(selected, dtype=np.int64))
+
+
+def _l2_normalize(features: NDArray[np.float32]) -> NDArray[np.float32]:
+    norms = np.linalg.norm(features, axis=1, keepdims=True) + 1e-12
+    return (features / norms).astype(np.float32, copy=False)
+
+
+def _gaussian_kernel(
+    left: NDArray[np.float32], right: NDArray[np.float32], gamma: float
+) -> NDArray[np.float32]:
+    """高斯核 ``exp(-gamma * ||a - b||^2)``，返回 (len(left), len(right))。"""
+    squared = (
+        np.sum(left * left, axis=1)[:, None]
+        + np.sum(right * right, axis=1)[None, :]
+        - 2.0 * (left @ right.T)
+    )
+    return np.exp(-gamma * np.maximum(squared, 0.0)).astype(np.float32)
+
+
+def _kernel_mean(
+    data: NDArray[np.float32], gamma: float, block_size: int
+) -> NDArray[np.float64]:
+    """``mu_j = (1/N) * sum_{i != j} k(x_i, x_j)``，分块累加避免 N×N 矩阵。"""
+    n = data.shape[0]
+    total = np.zeros(n, dtype=np.float64)
+    for start in range(0, n, block_size):
+        block = data[start : start + block_size]
+        kernel_block = _gaussian_kernel(block, data, gamma)
+        local = np.arange(kernel_block.shape[0])
+        kernel_block[local, start + local] = 0.0
+        total += kernel_block.sum(axis=0, dtype=np.float64)
+    return total / n
+
+
+
 def _check_budget(features: NDArray[np.float32], budget: int) -> None:
     if features.ndim != 2:
         raise ValueError(f"Expected 2D features, got shape={features.shape}")
