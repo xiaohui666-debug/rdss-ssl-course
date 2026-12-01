@@ -84,7 +84,7 @@ python -m rdss.cli select --config configs/random_m250.yaml --seed 0
 python -m rdss.cli train --config configs/random_m250.yaml --seed 0
 ```
 
-预期输出：`select` 打印索引条数；`train` 打印测试准确率并写出 `results/runs/<实验名>_seed<种子>/metrics.json`。
+预期输出：`select` 打印索引条数并记录选样耗时；`train` 打印测试准确率与 Macro-F1，并写出 `results/runs/<实验名>_sel<选择种子>_trn<训练种子>/metrics.json`。选择种子由 `--seed` 控制，训练种子由 `--train-seed` 控制，二者互相独立。
 
 ## 选样方法
 
@@ -135,7 +135,7 @@ CI 在每次 push 到 `main` 和每个 PR 上执行 `ruff check`、`ruff format 
 
 ## 复现记录
 
-每次训练都会写出 `results/runs/<实验名>_seed<种子>/metrics.json`，包含：实验名、选择种子与训练种子、git commit、完整命令、选样配置、训练超参与最终指标。选样索引保存在 `results/indices/`，可直接审查是否更换过未标注池。
+每次训练都会写出 `results/runs/<实验名>_sel<选择种子>_trn<训练种子>/metrics.json`，包含：实验名、选择种子与训练种子、git commit、完整命令、选样配置、训练超参、测试准确率、Macro-F1、选样耗时与训练耗时。选样索引保存在 `results/indices/`（含选样耗时），可直接审查是否更换过未标注池。
 
 ## 团队分工
 
