@@ -208,11 +208,13 @@ def _git_commit() -> str:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     config = load_config(args.config)
-    seed = config.seed_select if args.seed is None else args.seed
 
     if args.command == "download-data":
         _download(config)
-    elif args.command == "extract-features":
+        return 0
+
+    seed = config.seed_select if args.seed is None else args.seed
+    if args.command == "extract-features":
         _extract_features(config, args.batch_size, args.device, args.clip_model)
     elif args.command == "select":
         _select(config, seed)
