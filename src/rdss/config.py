@@ -26,7 +26,7 @@ class SelectionConfig:
 class TrainConfig:
     """FixMatch 训练配置。"""
 
-    epochs: int = 64
+    steps: int = 32768
     batch_size: int = 64
     lr: float = 0.03
     weight_decay: float = 5e-4

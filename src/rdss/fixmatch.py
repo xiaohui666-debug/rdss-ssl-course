@@ -3,7 +3,7 @@
 与论文的差异必须显式记录：
 - 主干是可从小样本跑通的小型 CNN，而非 Wide ResNet-28-8；
 - 每个有标注 batch 只配一个无标注 batch（论文为 mu=7）；
-- 训练轮数按课程算力缩减。
+- 训练按总步数计，步数按课程算力缩减。
 """
 
 from __future__ import annotations
@@ -210,37 +210,42 @@ def run_fixmatch(
         nesterov=True,
     )
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
-        optimizer, T_max=config.epochs
+        optimizer, T_max=config.steps
     )
 
-    for _ in range(config.epochs):
-        model.train()
-        unlabeled_iterator = iter(unlabeled_loader)
-        for inputs, targets in labeled_loader:
-            try:
-                (weak_images, strong_images), _ = next(unlabeled_iterator)
-            except StopIteration:
-                unlabeled_iterator = iter(unlabeled_loader)
-                (weak_images, strong_images), _ = next(unlabeled_iterator)
+    model.train()
+    labeled_iterator = iter(labeled_loader)
+    unlabeled_iterator = iter(unlabeled_loader)
+    for _ in range(config.steps):
+        try:
+            inputs, targets = next(labeled_iterator)
+        except StopIteration:
+            labeled_iterator = iter(labeled_loader)
+            inputs, targets = next(labeled_iterator)
+        try:
+            (weak_images, strong_images), _ = next(unlabeled_iterator)
+        except StopIteration:
+            unlabeled_iterator = iter(unlabeled_loader)
+            (weak_images, strong_images), _ = next(unlabeled_iterator)
 
-            inputs = inputs.to(device)
-            targets = targets.to(device)
-            weak_images = weak_images.to(device)
-            strong_images = strong_images.to(device)
+        inputs = inputs.to(device)
+        targets = targets.to(device)
+        weak_images = weak_images.to(device)
+        strong_images = strong_images.to(device)
 
-            supervised = functional.cross_entropy(model(inputs), targets)
-            with torch.no_grad():
-                probabilities = torch.softmax(model(weak_images), dim=1)
-                confidence, pseudo_labels = probabilities.max(dim=1)
-                mask = (confidence >= config.tau).float()
-            unsupervised = functional.cross_entropy(
-                model(strong_images), pseudo_labels, reduction="none"
-            )
-            loss = supervised + config.lambda_u * (unsupervised * mask).mean()
+        supervised = functional.cross_entropy(model(inputs), targets)
+        with torch.no_grad():
+            probabilities = torch.softmax(model(weak_images), dim=1)
+            confidence, pseudo_labels = probabilities.max(dim=1)
+            mask = (confidence >= config.tau).float()
+        unsupervised = functional.cross_entropy(
+            model(strong_images), pseudo_labels, reduction="none"
+        )
+        loss = supervised + config.lambda_u * (unsupervised * mask).mean()
 
-            optimizer.zero_grad()
-            loss.backward()
-            optimizer.step()
+        optimizer.zero_grad()
+        loss.backward()
+        optimizer.step()
         scheduler.step()
 
     return {"test_accuracy": evaluate(model, test_loader, device)}
