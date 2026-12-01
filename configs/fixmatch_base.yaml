@@ -7,7 +7,7 @@ indices_dir: results/indices
 selection:
   method: random
   budget: 250
-  features: data/features/cifar10_resnet18.npy
+  features: data/features/cifar10_clip_vit_b32.npy
 train:
   steps: 32768
   batch_size: 64

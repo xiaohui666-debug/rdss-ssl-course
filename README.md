@@ -71,11 +71,22 @@ python -m rdss.cli download-data --config configs/fixmatch_base.yaml
 
 数据下载到 `data/raw/`，已被 `.gitignore` 排除。数据集信息记录在 `data/README.md`。
 
+### 特征模型（CLIP ViT-B/32）
+
+特征抽取与官方 RDSS 仓库的 `get_cifar_feature.py` 一致：`CLIPVisionModel` 的 `pooler_output`，输入 `Resize((224, 224))` + `ToTensor()`，不做 L2 归一化。先把权重下载到仓库根目录：
+
+```powershell
+$env:HF_ENDPOINT = "https://hf-mirror.com"
+huggingface-cli download openai/clip-vit-base-patch32 --local-dir clip-vit-base-patch32
+```
+
+`clip-vit-base-patch32/` 与 `data/features/` 都不入库。
+
 ## 快速开始
 
 ```powershell
-# 1. 导出冻结特征（只需做一次）
-python -m rdss.cli extract-features --config configs/random_m250.yaml --device cuda
+# 1. 导出 CLIP 冻结特征（只需做一次，输出 (50000, 512)）
+python -m rdss.cli extract-features --config configs/random_m250.yaml --device cuda --clip-model clip-vit-base-patch32
 
 # 2. 选择 m=250 个样本，索引写入 results/indices/
 python -m rdss.cli select --config configs/random_m250.yaml --seed 0
@@ -147,6 +158,7 @@ CI 在每次 push 到 `main` 和每个 PR 上执行 `ruff check`、`ruff format 
 
 ## 已知限制
 
+- 特征抽取与官方一致：CLIP ViT-B/32 `pooler_output`，`Resize(224)` + `ToTensor()`，官方未做 L2 归一化，本仓库保持同一口径。
 - 主干为课程规模的小型 CNN，训练步数按 `train.steps` 缩减（默认 32768），不宣称复现论文的绝对数值。
 - 每个有标注 batch 只配一个无标注 batch（论文为 `mu=7`）。
 - 仅评估 CIFAR-10 与两种标签预算，结论不外推到其他数据集。
