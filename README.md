@@ -110,9 +110,12 @@ python -m rdss.cli train --config configs/random_m250.yaml --seed 0
 | --- | --- | --- |
 | 随机 | `select_random` | baseline |
 | k-center | `select_kcenter` | 最远点贪心，只关注覆盖度 |
-| RDSS | 官方仓库 | 运行官方 GKHR 后把索引导出到 `results/indices/rdss_m250_seed<种子>.json` |
+| RDSS | `select_rdss` | GKHR 分块实现，对齐官方 `khsample`（gamma=0.5，alpha=1-1/√m） |
 
-RDSS 的索引不由本仓库生成，避免与官方实现产生第二个“事实来源”。导出方式见 `third_party/README.md`。
+RDSS 由本仓库分块实现：官方原版需构造 50000×50000 核矩阵（约 20GB），
+此处按 `block_size=2048` 分块累加。与官方脚本的差异是输入先做 L2 归一化，
+避免 `exp(-0.5·d²)` 下溢导致选样退化。官方仓库（Apache-2.0）仅用于对拍，
+说明见 `third_party/README.md`。
 
 ## 批量实验
 
