@@ -7,7 +7,7 @@
 ```text
 CIFAR-10 训练池 (50000, 32, 32, 3)
         │
-        │ features.py：CLIP ViT-B/32 冻结特征，pooler_output → (50000, 512)
+        │ features.py：CLIP ViT-B/32 冻结特征，pooler_output → (50000, 768)
         ▼
 data/features/cifar10_clip_vit_b32.npy  (+ .json 元数据：模型、预处理、形状)
         │
@@ -61,7 +61,7 @@ results/runs/<实验名>_sel<s>_trn<s>/metrics.json  (commit、命令、配置�
 
 ## 5. 与官方实现/课程设置的差异
 
-- 特征抽取器为 `openai/clip-vit-base-patch32` 的 `pooler_output`（512 维），
+- 特征抽取器为 `openai/clip-vit-base-patch32` 的 `pooler_output`（768 维），
   预处理为 `Resize((224, 224))` + `ToTensor()`，与官方脚本一致；官方脚本
   随机初始化权重的问题由 `from_pretrained` 修正。
 - 本仓库不复制官方 GKHR/RDSS 实现，只通过 `third_party/` 子模块引用并导入索引，
