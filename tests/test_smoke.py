@@ -21,9 +21,10 @@ def test_small_cnn_forward_and_backward() -> None:
 def test_clip_transform_matches_official_input_shape() -> None:
     """官方预处理只有 Resize(224) + ToTensor，不裁剪也不归一化。"""
     pytest.importorskip("torchvision")
+    image_module = pytest.importorskip("PIL.Image")
     from rdss.features import build_clip_transform
 
-    image = np.zeros((32, 32, 3), dtype=np.uint8)
+    image = image_module.fromarray(np.zeros((32, 32, 3), dtype=np.uint8))
     tensor = build_clip_transform()(image)
 
     assert tuple(tensor.shape) == (3, 224, 224)

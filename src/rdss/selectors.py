@@ -25,18 +25,25 @@ def select_kcenter(
 ) -> NDArray[np.int64]:
     """k-center 贪心选择（最远点采样）。
 
-    只追求覆盖度，不考虑类别与密度，因此容易出现重复样本。调用前应先对
+    只追求覆盖度，不考虑类别与密度，因此容易选到重复样本。调用前应先对
     特征做标准化，否则距离会被量纲大的维度主导。
+
+    特征完全重复时，重复行的最近距离恒为 0；用 ``available`` 掩码排除已选
+    索引，保证返回的索引本身不重复（指导书第 4 步要求“输出索引无重复”）。
     """
     _check_budget(features, budget)
     rng = np.random.default_rng(seed)
     first = int(rng.integers(features.shape[0]))
     chosen = [first]
+    available = np.ones(features.shape[0], dtype=bool)
+    available[first] = False
     min_distance = _squared_distance(features, features[first])
 
     for _ in range(budget - 1):
-        next_index = int(np.argmax(min_distance))
+        candidates = np.where(available, min_distance, -np.inf)
+        next_index = int(np.argmax(candidates))
         chosen.append(next_index)
+        available[next_index] = False
         distance = _squared_distance(features, features[next_index])
         np.minimum(min_distance, distance, out=min_distance)
 

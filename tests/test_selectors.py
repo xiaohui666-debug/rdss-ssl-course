@@ -32,6 +32,16 @@ def test_kcenter_selection_returns_unique_indices() -> None:
     assert np.unique(indices).size == 20
 
 
+def test_kcenter_keeps_indices_unique_when_features_repeat() -> None:
+    """重复特征会让最近距离恒为 0，索引仍不允许重复。"""
+    base = np.random.default_rng(0).normal(size=(5, 4))
+    features = np.repeat(base, 10, axis=0)
+    indices = select_kcenter(features, budget=20, seed=0)
+
+    assert indices.size == 20
+    assert np.unique(indices).size == 20
+
+
 def test_selection_rejects_budget_above_pool_size() -> None:
     features = _toy_features(samples=10)
     with pytest.raises(ValueError, match="exceeds pool size"):

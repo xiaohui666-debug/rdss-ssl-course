@@ -22,7 +22,12 @@ from pathlib import Path
 import numpy as np
 from numpy.typing import NDArray
 
+from rdss.utils import get_logger
+
 CLIP_IMAGE_SIZE = 224
+CLIP_MODEL_ID = "openai/clip-vit-base-patch32"
+
+logger = get_logger(__name__)
 
 
 def build_clip_transform():
@@ -53,7 +58,15 @@ def extract_features(
     from transformers import CLIPVisionModel
 
     if device == "cuda" and not torch.cuda.is_available():
+        logger.warning("CUDA 不可用，特征抽取回退到 CPU")
         device = "cpu"
+    logger.info(
+        "抽取 CLIP 特征: samples=%d batch_size=%d device=%s model_dir=%s",
+        images.shape[0],
+        batch_size,
+        device,
+        model_dir,
+    )
     model = CLIPVisionModel.from_pretrained(str(model_dir))
     model = model.to(device).eval()
 
@@ -83,6 +96,7 @@ def save_features(
     np.save(path, features)
     metadata = {
         "source": source,
+        "model_id": CLIP_MODEL_ID,
         "model_dir": str(model_dir),
         "image_size": CLIP_IMAGE_SIZE,
         "pooling": "pooler_output",
@@ -94,4 +108,7 @@ def save_features(
     }
     path.with_suffix(".json").write_text(
         json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    logger.info(
+        "特征已保存: shape=%s dtype=%s -> %s", features.shape, features.dtype, path
     )
