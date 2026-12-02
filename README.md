@@ -23,9 +23,14 @@
 │   ├── fixmatch_base.yaml        # 唯一的基础超参来源
 │   ├── random_m250.yaml
 │   ├── kcenter_m250.yaml
-│   └── rdss_m250.yaml
+│   ├── rdss_m250.yaml
+│   ├── random_m1000.yaml
+│   ├── kcenter_m1000.yaml
+│   └── rdss_m1000.yaml
 ├── data/README.md                # 数据卡，原始数据不入库
 ├── docs/experiments.md           # 实验记录
+├── docs/env.md                   # 容器环境与依赖版本
+├── docs/course_deviations.md     # 与官方/指导书的偏离记录
 ├── results/                      # 索引、汇总表、运行指标
 ├── scripts/
 │   ├── run_matrix.py
@@ -165,13 +170,15 @@ CI 在每次 push 到 `main` 和每个 PR 上执行 `ruff check`、`ruff format 
 
 | 成员 | 角色 | 主要负责 |
 | --- | --- | --- |
-| 待填 | 项目协调 / 实验与写作 | Issue 看板、周报、论文、答辩 |
-| 待填 | 数据与评测 | 数据脚本、划分与索引、指标与测试 |
-| 待填 | 模型与训练 | 选样、FixMatch 训练器、消融与效率统计 |
+| Deng | 项目协调 / 实验执行 | Issue 看板与周报、环境与数据、特征抽取、选样执行、指标与测试 |
+| echo93723 | 模型与训练 | 选样与训练器实现、代码审查 |
+| （丙） | 结果汇总 / 报告 | 主表汇总、误差分析、报告与答辩 |
 
 ## 已知限制
 
-- 特征抽取与官方一致：CLIP ViT-B/32 `pooler_output`，`Resize(224)` + `ToTensor()`，官方未做 L2 归一化，本仓库保持同一口径。
+- 特征抽取与官方一致：CLIP ViT-B/32 `pooler_output`，`Resize(224)` + `ToTensor()`；
+  唯一偏离是选样前统一做 L2 归一化（见 `docs/course_deviations.md` D-02），
+  避免高斯核下溢，并让三种方法处于同一几何。
 - 主干为课程规模的小型 CNN，训练步数按 `train.steps` 缩减（默认 32768），不宣称复现论文的绝对数值。
 - 每个有标注 batch 只配一个无标注 batch（论文为 `mu=7`）。
 - 仅评估 CIFAR-10 与两种标签预算，结论不外推到其他数据集。
@@ -185,7 +192,12 @@ CI 在每次 push 到 `main` 和每个 PR 上执行 `ruff check`、`ruff format 
 
 ## 生成式 AI 使用说明
 
-待补：记录使用了哪些工具、用于哪些环节（解释、调试、语言润色），以及人工核验方式。
+本项目在开发过程中使用了 AI 编码助手（Claude / Trae）辅助完成：
+
+- 环节：环境与依赖排查、模块实现草案、单元测试与文档撰写、代码审查意见整理、语言润色。
+- 核验方式：所有 AI 产出均经人工逐条核对，并通过 CI（`ruff check`、`ruff format --check`、`pytest`）
+  与容器内实际运行验证；实验产物（特征、索引、指标）由真实脚本生成，人工确认后提交。
+- 未使用 AI 生成或修改实验数据，也未用 AI 代替对实验结论的判断。
 
 ## 许可证
 
