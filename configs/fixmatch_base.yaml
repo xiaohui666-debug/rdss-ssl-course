@@ -8,6 +8,7 @@ selection:
   method: random
   budget: 250
   features: data/features/cifar10_clip_vit_b32.npy
+  l2: true
 train:
   steps: 32768
   batch_size: 64

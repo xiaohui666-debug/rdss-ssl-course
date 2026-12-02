@@ -5,7 +5,8 @@ import inspect
 import numpy as np
 
 from rdss import selectors
-from rdss.selectors import select_kcenter, select_random, standardize
+from rdss.features import l2_normalize
+from rdss.selectors import select_kcenter, select_random
 
 
 def test_selectors_do_not_accept_labels() -> None:
@@ -28,7 +29,7 @@ def test_random_selection_ignores_feature_values() -> None:
 
 def test_kcenter_selection_is_scale_invariant() -> None:
     rng = np.random.default_rng(0)
-    features = standardize(rng.normal(size=(150, 5)))
+    features = l2_normalize(rng.normal(size=(150, 5)))
 
     plain = select_kcenter(features, budget=15, seed=7)
     scaled = select_kcenter(features * 3.0, budget=15, seed=7)

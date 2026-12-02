@@ -25,8 +25,8 @@ def select_kcenter(
 ) -> NDArray[np.int64]:
     """k-center 贪心选择（最远点采样）。
 
-    只追求覆盖度，不考虑类别与密度，因此容易选到重复样本。调用前应先对
-    特征做标准化，否则距离会被量纲大的维度主导。
+    只追求覆盖度，不考虑类别与密度，因此容易选到重复样本。调用前应对特征做
+    L2 归一化（与 RDSS 选样保持同一几何），否则距离会被量纲大的维度主导。
 
     特征完全重复时，重复行的最近距离恒为 0；用 ``available`` 掩码排除已选
     索引，保证返回的索引本身不重复（指导书第 4 步要求“输出索引无重复”）。
@@ -48,13 +48,6 @@ def select_kcenter(
         np.minimum(min_distance, distance, out=min_distance)
 
     return np.sort(np.asarray(chosen, dtype=np.int64))
-
-
-def standardize(features: NDArray[np.float32]) -> NDArray[np.float32]:
-    """按维度做 z-score，避免不同维度尺度差异影响距离。"""
-    mean = features.mean(axis=0, keepdims=True)
-    std = features.std(axis=0, keepdims=True) + 1e-6
-    return ((features - mean) / std).astype(np.float32, copy=False)
 
 
 def select_rdss(

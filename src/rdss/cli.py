@@ -112,22 +112,7 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _git_commit() -> str | None:
-    try:
-        result = subprocess.run(
-            ["git", "rev-parse", "--short", "HEAD"],
-            capture_output=True,
-            text=True,
-            check=True,
-        )
-    except (OSError, subprocess.CalledProcessError):
-        return None
-    return result.stdout.strip() or None
-
-
 def _select(config: ExperimentConfig, seed: int) -> None:
-    from rdss.features import l2_normalize
-
     method = config.selection.method
     budget = config.selection.budget
     output = _indices_path(config, seed)
@@ -140,8 +125,15 @@ def _select(config: ExperimentConfig, seed: int) -> None:
     if not features_path.exists():
         raise SystemExit(f"缺少特征文件 {features_path}，请先运行 extract-features")
 
-    # 三种方法统一消费 L2 归一化特征（幂等），保证选样几何一致。
-    features = l2_normalize(np.load(features_path))
+    # 三种方法统一消费 L2 归一化特征，保证选样几何一致；l2: true 时
+    # 特征文件本身已归一化，不再重复处理。
+    raw = np.load(features_path)
+    if config.selection.l2:
+        features = raw
+    else:
+        from rdss.features import l2_normalize
+
+        features = l2_normalize(raw)
 
     started = time.perf_counter()
     if method == "rdss":
