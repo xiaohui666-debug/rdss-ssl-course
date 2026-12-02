@@ -35,6 +35,8 @@ class TrainConfig:
     lambda_u: float = 1.0
     mu: int = 1
     num_workers: int = 3
+    eval_interval: int = 1024
+    unlabeled_pool: str = "full"
 
 
 @dataclass(frozen=True)
@@ -100,6 +102,13 @@ def load_config(path: Path) -> ExperimentConfig:
     if missing:
         raise ValueError(f"Missing required config keys in {path}: {missing}")
 
+    train_config = TrainConfig(**train)
+    if train_config.unlabeled_pool not in {"full", "complement"}:
+        raise ValueError(
+            f"{path}: unlabeled_pool 只能是 'full' 或 'complement'，"
+            f"当前为 {train_config.unlabeled_pool!r}"
+        )
+
     return ExperimentConfig(
         name=str(raw["name"]),
         data_root=Path(raw.get("data_root", "data/raw")),
@@ -107,6 +116,6 @@ def load_config(path: Path) -> ExperimentConfig:
         seed_train=int(raw["seed_train"]),
         num_classes=int(raw["num_classes"]),
         selection=SelectionConfig(**selection),
-        train=TrainConfig(**train),
+        train=train_config,
         indices_dir=Path(raw.get("indices_dir", "results/indices")),
     )

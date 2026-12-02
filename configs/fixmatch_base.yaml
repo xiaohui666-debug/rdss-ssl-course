@@ -10,7 +10,7 @@ selection:
   features: data/features/cifar10_clip_vit_b32.npy
   l2: true
 train:
-  steps: 32768
+  steps: 262144
   batch_size: 64
   lr: 0.03
   weight_decay: 0.0005
@@ -18,3 +18,5 @@ train:
   lambda_u: 1.0
   mu: 1
   num_workers: 3
+  eval_interval: 1024
+  unlabeled_pool: full

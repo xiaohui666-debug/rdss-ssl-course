@@ -19,8 +19,10 @@ import time
 from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 import numpy as np
+from numpy.typing import NDArray
 
 from rdss.config import ExperimentConfig, load_config
 from rdss.data import load_cifar10, load_indices, save_indices
@@ -184,9 +186,7 @@ def _train(
     selection_seconds = payload.get("selection_seconds")
     labeled = load_indices(indices_path)
     images, labels, test_images, test_labels = load_cifar10(config.data_root)
-    mask = np.ones(labels.size, dtype=bool)
-    mask[labeled] = False
-    unlabeled = np.flatnonzero(mask)
+    unlabeled = _unlabeled_pool(labels.size, labeled, config.train.unlabeled_pool)
 
     started = time.time()
     metrics = run_fixmatch(
@@ -207,11 +207,28 @@ def _train(
     print(json.dumps(metrics, ensure_ascii=False, indent=2))
 
 
+def _unlabeled_pool(
+    total: int, labeled: NDArray[np.int64], mode: str
+) -> NDArray[np.int64]:
+    """构造无标注池。
+
+    ``full`` 与 FixMatch 官方实现一致——无标注池就是完整训练集，已标注样本
+    仍留在池中，因此所有选样方法共享**完全相同**的池（指导书「相同未标注池」
+    的字面要求）。``complement`` 是 USB 系列实现的补集口径，池 = 全集减去
+    各自选中的样本，会随选样方法变化。
+    """
+    if mode == "full":
+        return np.arange(total, dtype=np.int64)
+    mask = np.ones(total, dtype=bool)
+    mask[labeled] = False
+    return np.flatnonzero(mask)
+
+
 def _write_run(
     config: ExperimentConfig,
     seed_select: int,
     seed_train: int,
-    metrics: dict[str, float | None],
+    metrics: dict[str, Any],
 ) -> None:
     run_dir = Path("results/runs") / f"{config.name}_sel{seed_select}_trn{seed_train}"
     run_dir.mkdir(parents=True, exist_ok=True)
