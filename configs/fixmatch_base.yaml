@@ -19,3 +19,4 @@ train:
   mu: 1
   num_workers: 3
   eval_interval: 1024
+  unlabeled_pool: full
