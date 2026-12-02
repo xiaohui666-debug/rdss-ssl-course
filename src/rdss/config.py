@@ -35,6 +35,7 @@ class TrainConfig:
     lambda_u: float = 1.0
     mu: int = 1
     num_workers: int = 3
+    eval_interval: int = 1024
 
 
 @dataclass(frozen=True)
