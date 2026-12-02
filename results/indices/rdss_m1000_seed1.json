@@ -1005,5 +1005,13 @@
   "method": "rdss",
   "budget": 1000,
   "seed": 1,
-  "selection_seconds": 315.6716
+  "seed_used": false,
+  "selection_seconds": 277.1644,
+  "features": "data/features/cifar10_clip_vit_b32_l2.npy",
+  "features_sha256": "e5f9d38953387dcdb4c038b82d2ef8b5ecb6ab9baa2564f49def4d3bb14cdd64",
+  "l2_normalized": true,
+  "git_commit": "88e12f0edf9b4579945d019e7b2920f14b1daa54",
+  "gamma": 0.5,
+  "alpha": 0.968377,
+  "block_size": 2048
 }
