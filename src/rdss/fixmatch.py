@@ -137,11 +137,24 @@ def _build_transforms() -> tuple[
 
 
 def seed_everything(seed: int) -> None:
-    """固定 Python、NumPy 与 PyTorch 的随机种子。"""
+    """固定 Python、NumPy 与 PyTorch 的随机种子，并关闭 cuDNN 的非确定性算法。"""
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
     torch.cuda.manual_seed_all(seed)
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False
+
+
+def _worker_init(worker_id: int) -> None:
+    """让每个 DataLoader worker 的增强随机性也由主种子派生，保证可复现。
+
+    多进程下各 worker 有独立的 Python 随机状态，不显式设置会让强增强
+    （RandAugment）的结果在两次运行间不同。
+    """
+    worker_seed = torch.initial_seed() % 2**32
+    np.random.seed(worker_seed)
+    random.seed(worker_seed)
 
 
 def evaluate_metrics(
@@ -195,21 +208,51 @@ def run_fixmatch(
         evaluate_transform,
     )
 
+    pin_memory = device.type == "cuda"
+    worker_count = max(0, int(config.num_workers))
+    if len(unlabeled_dataset) < config.batch_size * config.mu:
+        raise ValueError(
+            f"Unlabeled pool ({len(unlabeled_dataset)}) is smaller than "
+            f"batch_size*mu ({config.batch_size * config.mu})"
+        )
+
+    labeled_generator = torch.Generator().manual_seed(seed)
+    unlabeled_generator = torch.Generator().manual_seed(seed + 1)
+    test_generator = torch.Generator().manual_seed(seed + 2)
+
     labeled_loader = DataLoader(
         labeled_dataset,
         batch_size=config.batch_size,
         shuffle=True,
-        num_workers=0,
+        num_workers=worker_count,
         drop_last=True,
+        pin_memory=pin_memory,
+        generator=labeled_generator,
+        worker_init_fn=_worker_init,
+        persistent_workers=worker_count > 0,
     )
+    # FixMatch 的无标注 batch 为 batch_size * mu；mu=1 时与原实现等价。
     unlabeled_loader = DataLoader(
         unlabeled_dataset,
-        batch_size=config.batch_size,
+        batch_size=config.batch_size * config.mu,
         shuffle=True,
-        num_workers=0,
+        num_workers=worker_count,
         drop_last=True,
+        pin_memory=pin_memory,
+        generator=unlabeled_generator,
+        worker_init_fn=_worker_init,
+        persistent_workers=worker_count > 0,
     )
-    test_loader = DataLoader(test_dataset, batch_size=256, shuffle=False, num_workers=0)
+    test_loader = DataLoader(
+        test_dataset,
+        batch_size=256,
+        shuffle=False,
+        num_workers=worker_count,
+        pin_memory=pin_memory,
+        generator=test_generator,
+        worker_init_fn=_worker_init,
+        persistent_workers=worker_count > 0,
+    )
 
     model = SmallCNN(num_classes=num_classes).to(device)
     optimizer = torch.optim.SGD(

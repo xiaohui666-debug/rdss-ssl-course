@@ -33,6 +33,8 @@ class TrainConfig:
     weight_decay: float = 5e-4
     tau: float = 0.95
     lambda_u: float = 1.0
+    mu: int = 1
+    num_workers: int = 3
 
 
 @dataclass(frozen=True)
