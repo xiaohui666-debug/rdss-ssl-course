@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from rdss.selectors import select_kcenter, select_random, select_rdss, standardize
+from rdss.selectors import select_kcenter, select_random, select_rdss
 
 
 def _toy_features(seed: int = 0, samples: int = 200, dims: int = 8) -> np.ndarray:
@@ -58,7 +58,7 @@ def test_random_selection_is_deterministic() -> None:
 
 
 def test_kcenter_selection_returns_unique_indices() -> None:
-    features = standardize(_toy_features())
+    features = _toy_features()
     indices = select_kcenter(features, budget=20, seed=0)
     assert indices.size == 20
     assert np.unique(indices).size == 20

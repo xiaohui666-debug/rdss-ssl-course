@@ -15,9 +15,88 @@
 
 ## 已记录实验
 
-| 实验编号 | 研究问题 | 唯一改动 | 结果 | 判断 |
+### 选样阶段（m=250，3 个选择种子）
+
+- 环境：容器 RTX 3090 / 4 核 CPU，torch 2.14.1+cu130，详见 `docs/env.md`
+- 特征：`data/features/cifar10_clip_vit_b32_l2.npy`，`shape=(50000, 768)`，float32，L2 归一化
+- 命令：`python -m rdss.cli select --config configs/<method>_m250.yaml --seed <0|1|2>`
+- 索引：`results/indices/<method>_m250_seed<0|1|2>.json`，每个 250 条且无重复
+
+| 方法 | seed 0 | seed 1 | seed 2 | 均值（秒） | 说明 |
+| --- | --- | --- | --- | --- | --- |
+| 随机 | 0.0045 | 0.0200 | 0.0151 | 0.0132 | 无计算开销 |
+| k-center | 13.4967 | 13.1472 | 13.1045 | 13.2495 | 最远点贪心 |
+| RDSS | 132.2240 | 115.0741 | 114.8753 | 120.7245 | 分块 GKHR，`block_size=2048` |
+
+选样耗时由索引文件中的 `selection_seconds` 记录，可直接复核。训练结果待乙补充。
+
+### 选样诊断
+
+对真实索引运行 `diagnose_selection`（类分布、重复特征、最近邻距离、池覆盖度）：
+
+```python
+import json
+
+import numpy as np
+
+from rdss.config import load_config
+from rdss.data import load_cifar10
+from rdss.diagnostics import diagnose_selection
+
+config = load_config("configs/random_m250.yaml")
+features = np.load(config.selection.features)
+_, labels, _, _ = load_cifar10(config.data_root)
+for method in ("random", "kcenter", "rdss"):
+    for seed in (0, 1, 2):
+        path = config.indices_dir / f"{method}_m250_seed{seed}.json"
+        selected = np.asarray(json.loads(path.read_text())["indices"], dtype=np.int64)
+        unselected = np.setdiff1d(np.arange(labels.size), selected)
+        report = diagnose_selection(features, labels, selected, unselected)
+        print(
+            method, seed, report["class_counts"], report["selected_nn_distance"]["mean"]
+        )
+```
+
+| 方法 | 每类样本数范围 | 平均最近邻距离 | 说明 |
+| --- | --- | --- | --- |
+| 随机 | 17–36 | 13.15 | 类别分布最不均衡 |
+| k-center | 13–38 | 19.33 | 覆盖度最好，但类别最偏（支持 H2） |
+| RDSS | 20–31 | 14.41 | 类别最均衡，兼顾多样性 |
+
+补充说明：
+
+- 三个 RDSS 索引的选中序列相同：GKHR 是确定性贪心，不使用随机数，`seed`
+  只影响文件命名，不参与计算；RDSS 的方差应全部来自训练种子。三次运行的
+  `selection_seconds` 分别为 132.2240 / 115.0741 / 114.8753。
+- 三种方法统一消费 L2 归一化特征（配置 `selection.l2: true`）；k-center 在
+  L2 空间中的欧氏距离与余弦距离单调对应，保证三种方法的选样几何一致。
+- k-center 与 random 的索引随种子变化，保留 3 个种子用于选样方差分析。
+- 最近邻距离单位为原始 768 维特征空间中的欧氏距离。
+
+### 选样阶段（m=1000，3 个选择种子）
+
+命令：`python -m rdss.cli select --config configs/<method>_m1000.yaml --seed <0|1|2>`
+
+| 方法 | seed 0 | seed 1 | seed 2 | 均值（秒） |
 | --- | --- | --- | --- | --- |
-| 待补 | | | | |
+| 随机 | 0.0101 | 0.0179 | 0.0178 | 0.0153 |
+| k-center | 52.8904 | 52.3267 | 53.5738 | 52.9303 |
+| RDSS | 272.6724 | 277.1644 | 278.6714 | 276.1694 |
+
+RDSS 的三个索引选中序列相同（确定性算法，`seed` 只影响文件名）；预算从 250 增到
+1000 后，RDSS 耗时约 2.5 倍，k-center 约 4 倍。
+
+### 选样诊断（m=1000）
+
+| 方法 | 每类样本数范围 | 平均最近邻距离 |
+| --- | --- | --- |
+| 随机 | 76–127 | 12.00 |
+| k-center | 47–151 | 16.99 |
+| RDSS | 92–117 | 12.73 |
+
+结论与 m=250 一致：预算增大后 RDSS 的类别均衡优势更明显（每类 92–117，
+随机 76–127，k-center 47–151），k-center 仍以更大的最近邻距离换取类别偏斜，
+支持 H2。
 
 ## 约定
 

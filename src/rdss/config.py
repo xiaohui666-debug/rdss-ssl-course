@@ -20,6 +20,7 @@ class SelectionConfig:
     method: str = "random"
     budget: int = 250
     features: Path = Path("data/features/cifar10_clip_vit_b32.npy")
+    l2: bool = False
 
 
 @dataclass(frozen=True)
@@ -87,6 +88,10 @@ def load_config(path: Path) -> ExperimentConfig:
 
     _reject_unknown(selection, set(SelectionConfig.__dataclass_fields__), "selection")
     _reject_unknown(train, set(TrainConfig.__dataclass_fields__), "train")
+
+    selection = dict(selection)
+    if "features" in selection:
+        selection["features"] = Path(selection["features"])
 
     sequence_keys = ("seed_select", "seed_train", "num_classes")
     missing = [key for key in ("name", *sequence_keys) if key not in raw]

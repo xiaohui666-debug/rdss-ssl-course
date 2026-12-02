@@ -3,3 +3,4 @@ name: rdss_m250
 selection:
   method: rdss
   budget: 250
+  l2: true
