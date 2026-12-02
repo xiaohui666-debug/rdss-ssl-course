@@ -98,6 +98,18 @@ RDSS 的三个索引选中序列相同（确定性算法，`seed` 只影响文�
 随机 76–127，k-center 47–151），k-center 仍以更大的最近邻距离换取类别偏斜，
 支持 H2。
 
+## 交接记录
+
+- 时间：2026-12-02
+- 仓库 HEAD：`405badf`（PR #17 合并后）
+- 已完成：环境与依赖（`docs/env.md`）、CIFAR-10 校验（`data/README.md`）、
+  CLIP 特征两套（`data/features/cifar10_clip_vit_b32{,_l2}.npy`）、
+  18 个选样索引（`results/indices/`，m=250 与 m=1000 × 3 方法 × 3 选择种子）。
+- GPU 状态：交接前执行 `nvidia-smi` 确认无残留进程、显存已释放。
+- 后续由乙接手训练，命令示例：
+  `python -m rdss.cli train --config configs/random_m250.yaml --seed 0 --train-seed 0 --device cuda`
+- 训练产物写入 `results/runs/`，主表由 `python scripts/summarize.py` 生成。
+
 ## 约定
 
 - 选择种子与训练种子分开记录：`seed_select` 决定“选哪些样本”，`seed_train` 决定“怎么训练”。
