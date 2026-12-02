@@ -52,7 +52,9 @@ for method in ("random", "kcenter", "rdss"):
         selected = np.asarray(json.loads(path.read_text())["indices"], dtype=np.int64)
         unselected = np.setdiff1d(np.arange(labels.size), selected)
         report = diagnose_selection(features, labels, selected, unselected)
-        print(method, seed, report["class_counts"], report["selected_nn_distance"]["mean"])
+        print(
+            method, seed, report["class_counts"], report["selected_nn_distance"]["mean"]
+        )
 ```
 
 | 方法 | 每类样本数范围 | 平均最近邻距离 | 说明 |
@@ -67,6 +69,31 @@ for method in ("random", "kcenter", "rdss"):
   只影响文件命名；RDSS 的方差应全部来自训练种子。
 - k-center 与 random 的索引随种子变化，保留 3 个种子用于选样方差分析。
 - 最近邻距离单位为原始 768 维特征空间中的欧氏距离。
+
+### 选样阶段（m=1000，3 个选择种子）
+
+命令：`python -m rdss.cli select --config configs/<method>_m1000.yaml --seed <0|1|2>`
+
+| 方法 | seed 0 | seed 1 | seed 2 | 均值（秒） |
+| --- | --- | --- | --- | --- |
+| 随机 | 0.0078 | 0.0102 | 0.0084 | 0.0088 |
+| k-center | 54.6532 | 54.7868 | 53.9888 | 54.4763 |
+| RDSS | 311.8433 | 315.6716 | 309.8689 | 312.4613 |
+
+RDSS 的三个索引仍完全一致（确定性算法，`seed` 只影响文件名）；预算从 250 增到
+1000 后，RDSS 耗时约 2.5 倍，k-center 约 4 倍。
+
+### 选样诊断（m=1000）
+
+| 方法 | 每类样本数范围 | 平均最近邻距离 |
+| --- | --- | --- |
+| 随机 | 76–127 | 12.00 |
+| k-center | 51–146 | 16.93 |
+| RDSS | 92–117 | 12.73 |
+
+结论与 m=250 一致：预算增大后 RDSS 的类别均衡优势更明显（每类 92–117，
+随机 76–127，k-center 51–146），k-center 仍以更大的最近邻距离换取类别偏斜，
+支持 H2。
 
 ## 约定
 
