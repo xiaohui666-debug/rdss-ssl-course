@@ -1,0 +1,8 @@
+defaults: fixmatch_base.yaml
+name: ablation_steps2e18_rdss_m250
+selection:
+  method: rdss
+  budget: 250
+  l2: true
+train:
+  steps: 262144

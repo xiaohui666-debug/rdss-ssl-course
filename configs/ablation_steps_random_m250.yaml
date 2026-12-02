@@ -1,0 +1,8 @@
+defaults: fixmatch_base.yaml
+name: ablation_steps2e18_random_m250
+selection:
+  method: random
+  budget: 250
+  l2: true
+train:
+  steps: 262144
