@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import random
+from typing import Any
 
 import numpy as np
 import torch
@@ -191,8 +192,14 @@ def run_fixmatch(
     seed: int,
     device_name: str = "cuda",
     num_classes: int = 10,
-) -> dict[str, float]:
-    """训练 FixMatch 并返回测试集指标。"""
+) -> dict[str, Any]:
+    """训练 FixMatch 并返回测试集指标。
+
+    训练过程中每隔 ``config.eval_interval`` 步记录一次测试准确率、训练损失、
+    伪标签平均置信度与覆盖率（mask 比例），写入返回值的 ``history``。
+    伪标签的**真实准确率**只能在训练结束后用标签复核，故单独在最后计算一次
+    ``pseudo_label_accuracy``，不参与训练过程。
+    """
     if device_name == "cuda" and not torch.cuda.is_available():
         device_name = "cpu"
     device = torch.device(device_name)
@@ -269,7 +276,13 @@ def run_fixmatch(
     model.train()
     labeled_iterator = iter(labeled_loader)
     unlabeled_iterator = iter(unlabeled_loader)
-    for _ in range(config.steps):
+    history: list[dict[str, float | int]] = []
+    loss_accumulator = torch.zeros((), device=device)
+    confidence_accumulator = torch.zeros((), device=device)
+    masked_accumulator = torch.zeros((), device=device)
+    accumulated_steps = 0
+    accumulated_samples = 0
+    for step in range(config.steps):
         try:
             inputs, targets = next(labeled_iterator)
         except StopIteration:
@@ -301,4 +314,61 @@ def run_fixmatch(
         optimizer.step()
         scheduler.step()
 
-    return evaluate_metrics(model, test_loader, device, num_classes)
+        loss_accumulator += loss.detach()
+        confidence_accumulator += confidence.sum()
+        masked_accumulator += mask.sum()
+        accumulated_steps += 1
+        accumulated_samples += int(confidence.numel())
+
+        steps_done = step + 1
+        if steps_done % config.eval_interval == 0 or steps_done == config.steps:
+            snapshot = evaluate_metrics(model, test_loader, device, num_classes)
+            history.append(
+                {
+                    "step": steps_done,
+                    "test_accuracy": snapshot["test_accuracy"],
+                    "macro_f1": snapshot["macro_f1"],
+                    "train_loss": float(loss_accumulator.item()) / accumulated_steps,
+                    "mask_ratio": float(masked_accumulator.item())
+                    / accumulated_samples,
+                    "mean_confidence": float(confidence_accumulator.item())
+                    / accumulated_samples,
+                    "lr": float(scheduler.get_last_lr()[0]),
+                }
+            )
+            print(
+                f"[{steps_done}/{config.steps}] "
+                f"acc={snapshot['test_accuracy']:.4f} "
+                f"f1={snapshot['macro_f1']:.4f} "
+                f"loss={history[-1]['train_loss']:.4f} "
+                f"mask={history[-1]['mask_ratio']:.3f} "
+                f"conf={history[-1]['mean_confidence']:.4f}",
+                flush=True,
+            )
+            model.train()
+            loss_accumulator = torch.zeros((), device=device)
+            confidence_accumulator = torch.zeros((), device=device)
+            masked_accumulator = torch.zeros((), device=device)
+            accumulated_steps = 0
+            accumulated_samples = 0
+
+    # 伪标签真实准确率：训练结束后的诊断，不参与优化，标签只在此处使用。
+    # 使用确定性变换，与训练中 weak 增强得到的伪标签存在轻微差异，仅作参考。
+    pool_dataset = LabeledCifar(images, labels, unlabeled_indices, evaluate_transform)
+    pool_loader = DataLoader(pool_dataset, batch_size=512, shuffle=False)
+    pseudo_label_metrics = evaluate_metrics(model, pool_loader, device, num_classes)
+
+    if history and history[-1]["step"] == config.steps:
+        final_accuracy = float(history[-1]["test_accuracy"])
+        final_f1 = float(history[-1]["macro_f1"])
+    else:
+        final = evaluate_metrics(model, test_loader, device, num_classes)
+        final_accuracy = final["test_accuracy"]
+        final_f1 = final["macro_f1"]
+
+    return {
+        "test_accuracy": final_accuracy,
+        "macro_f1": final_f1,
+        "pseudo_label_accuracy": pseudo_label_metrics["test_accuracy"],
+        "history": history,
+    }

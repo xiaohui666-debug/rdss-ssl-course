@@ -19,6 +19,7 @@ import time
 from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -211,7 +212,7 @@ def _write_run(
     config: ExperimentConfig,
     seed_select: int,
     seed_train: int,
-    metrics: dict[str, float | None],
+    metrics: dict[str, Any],
 ) -> None:
     run_dir = Path("results/runs") / f"{config.name}_sel{seed_select}_trn{seed_train}"
     run_dir.mkdir(parents=True, exist_ok=True)
