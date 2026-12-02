@@ -2,9 +2,8 @@
 
 示例::
 
-    python scripts/smoke_test.py --config configs/random_m1000.yaml --steps 200 --mu 7
-    python scripts/smoke_test.py --config configs/random_m1000.yaml --mu 1 \\
-        --num-workers 0
+    python scripts/smoke_test.py --config configs/random_m250.yaml --steps 200 --mu 7
+    python scripts/smoke_test.py --config configs/random_m250.yaml --steps 200 --mu 1
 
 只做一件事：在真实数据、真实主干、真实增强下跑 N 步，报告单步耗时，
 以便在开跑 18 组全矩阵之前确定配方（mu 与 num_workers）。
@@ -22,8 +21,6 @@ import numpy as np
 from rdss.config import load_config
 from rdss.data import load_cifar10, load_indices
 from rdss.fixmatch import run_fixmatch
-
-FULL_STEPS = 32768
 
 
 def main() -> int:
@@ -52,6 +49,7 @@ def main() -> int:
     mask[labeled] = False
     unlabeled = np.flatnonzero(mask)
 
+    full_steps = config.train.steps
     train = replace(
         config.train,
         steps=args.steps,
@@ -90,8 +88,8 @@ def main() -> int:
     print()
     print(f"总耗时 {elapsed:.1f}s（含测试集评估约 1-2s 与首步 cuDNN 预热）")
     print(f"单步约 {per_step * 1000:.1f} ms")
-    print(f"按此推算 {FULL_STEPS} 步：{per_step * FULL_STEPS / 60:.1f} 分钟/组")
-    print(f"18 组串行：{per_step * FULL_STEPS * 18 / 3600:.1f} 小时")
+    print(f"按此推算 {full_steps} 步：{per_step * full_steps / 60:.1f} 分钟/组")
+    print(f"18 组串行：{per_step * full_steps * 18 / 3600:.1f} 小时")
     print(
         f"试跑指标（{train.steps} 步，仅用于确认流程能通，不代表最终性能）：{metrics}"
     )
