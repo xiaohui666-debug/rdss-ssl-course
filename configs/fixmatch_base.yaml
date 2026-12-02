@@ -16,6 +16,6 @@ train:
   weight_decay: 0.0005
   tau: 0.95
   lambda_u: 1.0
-  mu: 7
+  mu: 1
   num_workers: 3
   eval_interval: 1024
