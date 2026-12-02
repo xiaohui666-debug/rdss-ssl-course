@@ -3,3 +3,4 @@ name: random_m250
 selection:
   method: random
   budget: 250
+  l2: true

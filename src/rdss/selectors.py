@@ -73,8 +73,10 @@ def select_rdss(
     与官方脚本的差异：官方直接使用未归一化的 CLIP ``pooler_output``，本实现
     先做 L2 归一化，避免 ``exp(-0.5 * d^2)`` 下溢导致选样静默退化。
     """
+    from rdss.features import l2_normalize
+
     _check_budget(features, budget)
-    data = _l2_normalize(np.asarray(features, dtype=np.float32))
+    data = l2_normalize(np.asarray(features, dtype=np.float32))
     n = data.shape[0]
     if alpha is None:
         alpha = 1.0 - 1.0 / np.sqrt(budget)
@@ -98,11 +100,6 @@ def select_rdss(
         ] + coefficient * kernel_row[available]
 
     return np.sort(np.asarray(selected, dtype=np.int64))
-
-
-def _l2_normalize(features: NDArray[np.float32]) -> NDArray[np.float32]:
-    norms = np.linalg.norm(features, axis=1, keepdims=True) + 1e-12
-    return (features / norms).astype(np.float32, copy=False)
 
 
 def _gaussian_kernel(

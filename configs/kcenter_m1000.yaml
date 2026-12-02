@@ -3,3 +3,4 @@ name: kcenter_m1000
 selection:
   method: kcenter
   budget: 1000
+  l2: true

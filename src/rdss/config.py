@@ -20,6 +20,7 @@ class SelectionConfig:
     method: str = "random"
     budget: int = 250
     features: Path = Path("data/features/cifar10_clip_vit_b32.npy")
+    l2: bool = False
 
 
 @dataclass(frozen=True)

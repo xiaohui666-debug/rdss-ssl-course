@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import subprocess
 import sys
@@ -23,7 +24,7 @@ import numpy as np
 
 from rdss.config import ExperimentConfig, load_config
 from rdss.data import load_cifar10, load_indices, save_indices
-from rdss.selectors import select_kcenter, select_random, select_rdss, standardize
+from rdss.selectors import select_kcenter, select_random, select_rdss
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -103,44 +104,75 @@ def _extract_features(
     print(f"features={matrix.shape} -> {output}")
 
 
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _git_commit() -> str | None:
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return result.stdout.strip() or None
+
+
 def _select(config: ExperimentConfig, seed: int) -> None:
+    from rdss.features import l2_normalize
+
     method = config.selection.method
     budget = config.selection.budget
     output = _indices_path(config, seed)
 
+    features_path = config.selection.features
+    if config.selection.l2:
+        features_path = features_path.with_name(
+            f"{features_path.stem}_l2{features_path.suffix}"
+        )
+    if not features_path.exists():
+        raise SystemExit(f"缺少特征文件 {features_path}，请先运行 extract-features")
+
+    # 三种方法统一消费 L2 归一化特征（幂等），保证选样几何一致。
+    features = l2_normalize(np.load(features_path))
+
+    started = time.perf_counter()
     if method == "rdss":
-        features = np.load(config.selection.features)
-        started = time.perf_counter()
         indices = select_rdss(features, budget=budget)
-        selection_seconds = round(time.perf_counter() - started, 4)
-        save_indices(
-            output,
-            indices,
-            extra={
-                "method": method,
-                "budget": budget,
-                "seed": seed,
-                "selection_seconds": selection_seconds,
-            },
-        )
     elif method in {"random", "kcenter"}:
-        features = standardize(np.load(config.selection.features))
         selector = select_random if method == "random" else select_kcenter
-        started = time.perf_counter()
         indices = selector(features, budget=budget, seed=seed)
-        selection_seconds = round(time.perf_counter() - started, 4)
-        save_indices(
-            output,
-            indices,
-            extra={
-                "method": method,
-                "budget": budget,
-                "seed": seed,
-                "selection_seconds": selection_seconds,
-            },
-        )
     else:
         raise SystemExit(f"未知选择方法：{method}")
+    selection_seconds = round(time.perf_counter() - started, 4)
+
+    extra = {
+        "method": method,
+        "budget": budget,
+        "seed": seed,
+        "seed_used": method != "rdss",
+        "selection_seconds": selection_seconds,
+        "features": str(features_path),
+        "features_sha256": _sha256(features_path),
+        "l2_normalized": True,
+        "git_commit": _git_commit(),
+    }
+    if method == "rdss":
+        extra.update(
+            {
+                "gamma": 0.5,
+                "alpha": round(1.0 - 1.0 / np.sqrt(budget), 6),
+                "block_size": 2048,
+            }
+        )
+    save_indices(output, indices, extra=extra)
 
     if indices.size != budget:
         raise SystemExit(f"索引数量 {indices.size} 与预算 {budget} 不一致")
