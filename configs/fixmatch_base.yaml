@@ -10,7 +10,7 @@ selection:
   features: data/features/cifar10_clip_vit_b32.npy
   l2: true
 train:
-  steps: 131072
+  steps: 262144
   batch_size: 64
   lr: 0.03
   weight_decay: 0.0005
