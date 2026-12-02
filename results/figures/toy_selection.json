@@ -1,0 +1,56 @@
+{
+  "budget": 30,
+  "seed": 0,
+  "n_pool": 548,
+  "rare_share_in_pool": 0.0146,
+  "geometry": "L2 归一化（生产几何）",
+  "methods": {
+    "random": {
+      "n_selected": 30,
+      "representativeness": 0.0458,
+      "diversity": 0.0211,
+      "rare_share": 0.0,
+      "group_counts": [
+        9,
+        10,
+        11,
+        0,
+        0
+      ],
+      "group_cv": 0.8233
+    },
+    "kcenter": {
+      "n_selected": 30,
+      "representativeness": 0.1593,
+      "diversity": 0.1132,
+      "rare_share": 0.2333,
+      "group_counts": [
+        7,
+        8,
+        8,
+        4,
+        3
+      ],
+      "group_cv": 0.3496
+    },
+    "rdss": {
+      "n_selected": 30,
+      "representativeness": 0.1242,
+      "diversity": 0.0892,
+      "rare_share": 0.1333,
+      "group_counts": [
+        9,
+        9,
+        8,
+        2,
+        2
+      ],
+      "group_cv": 0.5477
+    }
+  },
+  "l2_near_identity_overlap": {
+    "random": 1.0,
+    "kcenter": 0.4,
+    "rdss": 0.8333
+  }
+}
