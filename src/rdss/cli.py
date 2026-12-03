@@ -76,7 +76,10 @@ def _add_common(parser: argparse.ArgumentParser) -> None:
 def _indices_path(config: ExperimentConfig, seed: int) -> Path:
     method = config.selection.method
     budget = config.selection.budget
-    return config.indices_dir / f"{method}_m{budget}_seed{seed}.json"
+    # α 消融的索引必须与默认 α 分开存放，否则同名文件会被覆盖。
+    alpha = config.selection.alpha
+    suffix = "" if alpha is None else f"_a{alpha:g}".replace(".", "p")
+    return config.indices_dir / f"{method}_m{budget}_seed{seed}{suffix}.json"
 
 
 def _download(config: ExperimentConfig) -> None:
@@ -138,8 +141,12 @@ def _select(config: ExperimentConfig, seed: int) -> None:
         features = l2_normalize(raw)
 
     started = time.perf_counter()
+    effective_alpha: float | None = None
     if method == "rdss":
-        indices = select_rdss(features, budget=budget)
+        effective_alpha = config.selection.alpha
+        if effective_alpha is None:
+            effective_alpha = 1.0 - 1.0 / np.sqrt(budget)
+        indices = select_rdss(features, budget=budget, alpha=effective_alpha)
     elif method in {"random", "kcenter"}:
         selector = select_random if method == "random" else select_kcenter
         indices = selector(features, budget=budget, seed=seed)
@@ -162,7 +169,8 @@ def _select(config: ExperimentConfig, seed: int) -> None:
         extra.update(
             {
                 "gamma": 0.5,
-                "alpha": round(1.0 - 1.0 / np.sqrt(budget), 6),
+                "alpha": round(float(effective_alpha), 6),
+                "alpha_is_default": config.selection.alpha is None,
                 "block_size": 2048,
             }
         )
