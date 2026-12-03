@@ -120,6 +120,27 @@ RDSS 用代表性项压住了这种离群偏好，孤立点占比回落到 13%�
 不能替代真实 CLIP 特征上的诊断（见上两节）。脚本同时打印“归一化前后选中
 集合重合度”，用于判断 L2 归一化对该玩具的具体影响。
 
+## 索引可追溯性（`git_commit = 88e12f0`）
+
+`results/indices/` 下 18 个索引文件的 `git_commit` 字段均为 `88e12f0`。该提交产生于
+容器工作区，**从未推送，也不在容器仓库的历史中**（其父提交 `cd5ce88` 同样未进入
+容器），因此在 GitHub 上无法解析。核查结论如下。
+
+- `88e12f0` 的树为 `3ea1f313db602bb15ff3195c9bdbdee631fd8f6f`，与矩阵训练实际使用的
+  `b0f4417` 在**选样相关模块上逐字节一致**：
+
+  ```bash
+  git diff --stat b0f4417 88e12f0 -- \
+      src/rdss/selectors.py src/rdss/features.py src/rdss/data.py
+  # 输出为空；src/ 下只有 cli.py / config.py / fixmatch.py 不同，均属训练与配置层
+  ```
+
+- 该核验需要在持有 `88e12f0` 对象的工作副本里执行（容器仓库，或本地 bundle
+  `.local/tmp/i88.bundle`）；在 GitHub 的全新 clone 中无法执行，这一点如实记录。
+- 选样本身是确定性的：`select_rdss` 不接受随机种子；随机与 k-center 的种子写在索引
+  的 `seed` 与 `seed_used` 字段。索引另记录 `features_sha256` 与 `l2_normalized`。
+  因此索引可由「特征文件 + 方法 + 预算 + 种子」完整复现，与 `git_commit` 能否解析无关。
+
 ## 交接记录
 
 - 时间：2026-12-02
