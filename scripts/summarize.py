@@ -1,6 +1,7 @@
 """汇总 results/runs 下的 metrics.json，生成 CSV 与 Markdown 主表。
 
-主表必须由脚本生成，禁止手工抄写均值。
+主表必须由脚本生成，禁止手工抄写均值。目录名与 ``experiment`` 字段不一致的运行
+（早期口径残留，如 pilot 的参考组）会被跳过并打印，避免混进主表均值。
 """
 
 from __future__ import annotations
@@ -16,6 +17,11 @@ def collect(runs_dir: Path) -> list[dict[str, object]]:
     rows = []
     for path in sorted(runs_dir.glob("*/metrics.json")):
         payload = json.loads(path.read_text(encoding="utf-8"))
+        expected = f"{payload['experiment']}_sel{payload['seed_select']}"
+        expected += f"_trn{payload.get('seed_train')}"
+        if path.parent.name != expected:
+            print(f"skip {path.parent.name}: 目录名与 experiment 字段不一致")
+            continue
         metrics = payload["metrics"]
         rows.append(
             {
