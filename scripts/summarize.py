@@ -1,7 +1,13 @@
 """汇总 results/runs 下的 metrics.json，生成 CSV 与 Markdown 主表。
 
-主表必须由脚本生成，禁止手工抄写均值。目录名与 ``experiment`` 字段不一致的运行
-（早期口径残留，如 pilot 的参考组）会被跳过并打印，避免混进主表均值。
+主表必须由脚本生成，禁止手工抄写均值。两类历史口径残留会被排除：
+
+* 目录名与 ``experiment`` 字段不一致（如 ``ref_mu1_kcenter_m250_sel0_trn0`` 的
+  ``experiment`` 仍写成 ``kcenter_m250``），否则会混进同名实验的均值；
+* ``experiment`` 以 ``pilot_`` 开头的早期探路组（2^17 步 + 补集池），它们只用于
+  D-09 的欠训练论证，不属于主矩阵。
+
+两种情况都会打印 skip 原因，便于核查。
 """
 
 from __future__ import annotations
@@ -12,12 +18,19 @@ import statistics
 from collections import defaultdict
 from pathlib import Path
 
+# 早期探路组：2^17 步 + 补集池，与定版配方双重不兼容，不进主表。
+EXCLUDED_PREFIXES = ("pilot_",)
+
 
 def collect(runs_dir: Path) -> list[dict[str, object]]:
     rows = []
     for path in sorted(runs_dir.glob("*/metrics.json")):
         payload = json.loads(path.read_text(encoding="utf-8"))
-        expected = f"{payload['experiment']}_sel{payload['seed_select']}"
+        experiment = str(payload["experiment"])
+        if experiment.startswith(EXCLUDED_PREFIXES):
+            print(f"skip {path.parent.name}: 早期探路组，不进主表")
+            continue
+        expected = f"{experiment}_sel{payload['seed_select']}"
         expected += f"_trn{payload.get('seed_train')}"
         if path.parent.name != expected:
             print(f"skip {path.parent.name}: 目录名与 experiment 字段不一致")

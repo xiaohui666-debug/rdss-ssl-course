@@ -247,6 +247,13 @@ m = 1000（每类 100 张为基准）：
 - **训练期间不提交 `results/`**：commit 会推进 HEAD，使后续 run 记录的 `git_commit`
   与已完成组不一致，破坏“全矩阵同一代码锚点”的说法；12-05 全部跑完后一次性
   `git add results/{runs,runs_err,runs_ablate,indices}`。
+- **生成 T1 时必须用分支版的 `scripts/summarize.py`**。容器 `/data/rdss-ssl-course`
+  上的同名脚本仍是 main 的旧版（`58937d4`，无校验）：直接跑会把
+  `ref_mu1_kcenter_m250_sel0_trn0`（78.46%）算进 `kcenter_m250`（n = 7、均值
+  83.40，正确值是 n = 6、84.22），并把 pilot 组当成一行独立实验。
+  分支版会打印两条 skip 并输出 3 行：kcenter 0.8422 ± 0.0085、random
+  0.8507 ± 0.0043、rdss 0.8610 ± 0.0023（n = 2）。已在容器用 `/tmp/summarize_new.py`
+  实测确认。
 
 ## 9. 禁止表述（黑名单）
 
