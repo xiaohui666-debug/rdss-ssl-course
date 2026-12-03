@@ -18,7 +18,8 @@
 ### 选样阶段（m=250，3 个选择种子）
 
 - 环境：容器 RTX 3090 / 4 核 CPU，torch 2.14.1+cu130，详见 `docs/env.md`
-- 特征：`data/features/cifar10_clip_vit_b32_l2.npy`，`shape=(50000, 768)`，float32，L2 归一化
+- 特征：`data/features/cifar10_clip_vit_b32.npy`（原始特征，行范数约 28.11）；
+  各选择器在 `_select` 内统一做 L2 归一化，配置项 `selection.l2: true`
 - 命令：`python -m rdss.cli select --config configs/<method>_m250.yaml --seed <0|1|2>`
 - 索引：`results/indices/<method>_m250_seed<0|1|2>.json`，每个 250 条且无重复
 
@@ -68,8 +69,8 @@ for method in ("random", "kcenter", "rdss"):
 - 三个 RDSS 索引的选中序列相同：GKHR 是确定性贪心，不使用随机数，`seed`
   只影响文件命名，不参与计算；RDSS 的方差应全部来自训练种子。三次运行的
   `selection_seconds` 分别为 132.2240 / 115.0741 / 114.8753。
-- 三种方法统一消费 L2 归一化特征（配置 `selection.l2: true`）；k-center 在
-  L2 空间中的欧氏距离与余弦距离单调对应，保证三种方法的选样几何一致。
+- 三种方法在 `_select` 内统一做 L2 归一化（配置 `selection.l2: true`），因此选样几何一致；
+  k-center 在 L2 空间中的欧氏距离与余弦距离单调对应。
 - k-center 与 random 的索引随种子变化，保留 3 个种子用于选样方差分析。
 - 最近邻距离单位为原始 768 维特征空间中的欧氏距离。
 
