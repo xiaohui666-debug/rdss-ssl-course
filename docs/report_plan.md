@@ -37,8 +37,9 @@
 - 规模：2 个预算 ×（random 6 + kcenter 6 + rdss 3）= **30 组**；
   random/k-center 为 3 选择种子 × 2 训练种子，RDSS 为 1 选择种子 × 3 训练种子
   （trn0/trn1 在主矩阵，trn2 在追加队列 `run_rdss_trn2.sh`）。
-- 单组实测 **87–95 min**（截至 12-03 19:50，13 组已完成，`train_seconds` 均值 90.9 min，
-  折 20.8 ms/步 × 262144）；30 组约 45 h。选样本身很轻：random <0.02 s、kcenter 13 s
+- 单组实测 **87–95 min**（截至 12-03 20:56，m250 的 14 格全部完成，`train_seconds`
+  均值 91.1 min、最短 87.1、最长 95.4，折 20.8 ms/步 × 262144）；30 组约 45 h。
+  选样本身很轻：random <0.02 s、kcenter 13 s
   （m250）/53 s（m1000）、rdss 115–132 s（m250）/273–279 s（m1000），取自各索引的
   `selection_seconds`。
 - 配方：`mu=1`、`steps=262144`、`unlabeled_pool=full`、`lr=0.03`、`batch=64`、
@@ -51,7 +52,7 @@
 
 | 编号 | 内容 | 数据来源 | 生成方式 | 状态 |
 | --- | --- | --- | --- | --- |
-| T1 | 主结果：2 预算 × 3 方法，mean±std，n | `results/runs/*/metrics.json` | `python scripts/summarize.py` | m250 13/14 已出，rdss trn2 待补 |
+| T1 | 主结果：2 预算 × 3 方法，mean±std，n | `results/runs/*/metrics.json` | `python scripts/summarize.py` | m250 的 14 格已出（12-03 20:55）；m1000 进行中；两预算的 rdss trn2 待补 |
 | T2 | 选样质量：类覆盖、选中集 NN、池覆盖率、重复 | `results/indices/*.json` + 特征 | `python scripts/analyze_selection.py` | **已完成**（`results/selection_analysis_m{250,1000}.{md,json}`） |
 | T3 | 效率：选样耗时、训练耗时、单步耗时 | 索引 `selection_seconds`；metrics `train_seconds` | 脚本汇总 | 数据齐，待整理 |
 | T4 | 消融：α=0（去代表性）、α=1（去多样性）vs 默认 α | 各 1 组，排队中 | 见 §6 | 排队中（锚点 `a5e22cd`） |
@@ -189,6 +190,14 @@ m = 1000（每类 100 张为基准）：
    一致（TV 0.103、失衡 2.43、每类 13–38 张）：它被离群点牵着走，选到哪批点决定
    成败。
 
+6. **RDSS 在 m250 训练端高于 random，方向与论文一致（n = 2，第三组待补）。** 两个
+   训练种子分别 86.26 / 85.94，均值 86.10，**两组都高于 random 六组的上界 85.46**；
+   相对 random 六组均值 85.07 高 1.03 点，与论文 FlexMatch 宿主的 +1.26 点
+   （93.95 → 95.21，Table 1）同一量级。但 n = 2，第三训练种子在 `run_rdss_trn2.sh`
+   队列里；且 RDSS 选样是确定性的（第 3 条），这两组之间的 0.32 点差全部来自训练
+   种子，正落在 0.30–1.10 点的训练噪声内。所以只能写“同向”，**不能写“显著优于
+   随机”**，也不做检验（n = 2 的方差估计不可靠）。
+
 补充一条数据事实：所有索引的 `duplicate_feature_copies` 全为 0（CIFAR-10 的 CLIP
 特征中没有完全相同的行），该指标在本数据上没有区分力，报告里说明一句即可，不必列表。
 
@@ -209,17 +218,35 @@ m = 1000（每类 100 张为基准）：
 | 事项 | 依赖 | 状态 / 预计 |
 | --- | --- | --- |
 | 选择端分析 A（m250 + m1000） | 无 | **已完成**（12-03 15:35，产物 `results/selection_analysis_m*.md`） |
-| 主矩阵 28 组 | 进行中 | 12-04 19:20（m250 14 格 12-03 21:00 完成） |
-| rdss trn2 × 2 预算 | 等主矩阵 | 12-04 22:35 |
-| α 消融（α=0、α=1） | 索引已生成（`ablate_repo`，87–88 s/组；已拷回 `results/indices/rdss_m250_seed0_a{0,1}.json`） | 12-05 01:45 |
-| 模型端分析 B（3 组） | 代码副本已就位 | 12-05 06:30 |
+| 主矩阵 28 组 | 进行中 | 12-04 18:10（m250 14 格 12-03 20:55 完成；m1000 14 格 20:55 起跑） |
+| rdss trn2 × 2 预算 | 等主矩阵 | 12-04 21:15 |
+| α 消融（α=0、α=1） | 索引已生成（`ablate_repo`，87–88 s/组；已拷回 `results/indices/rdss_m250_seed0_a{0,1}.json`） | 12-05 00:20 |
+| 模型端分析 B（3 组） | 代码副本已就位 | 12-05 05:00 |
 | 主表 T1/T6 生成 | 全部跑完 | 12-05 上午 |
 | 报告初稿 | T1–T6、F1–F6 | 12-05 |
+
+以上时间按 m250 十四格实测均值 **91.1 min/组** 顺推（不是估算值套用旧经验），
+偏差主要来自 GPU 分片争用。
 
 四个排队进程已串成链，前一个结束自动启动下一个，不需要人工干预：
 `run_matrix36.sh` → `run_rdss_trn2.sh` → `run_ablate_train.sh` → `run_err_analysis.sh`。
 
 代码锚点：主矩阵 `b0f4417`、rdss trn2 `b0f4417`、α 消融 `a5e22cd`、误差分析 `1bbe065`。
+
+运行保障（12-03 20:30 起在容器内常驻，报告“实验可靠性”一节可引用）：
+
+- `/data/exps/watchdog.sh`：每 120 s 检查一次。主矩阵脚本消失且无训练进程时**幂等重启**
+  （`run_group` 见到 `metrics.json` 即跳过，只补缺的组），主矩阵完成后接管 rdss trn2
+  一级；**绝不代写 summary 里的接力标记**，否则会误启下游队列。
+- `/data/exps/mirror_runs.sh`：每 10 min 把三个副本的 `results/` 镜像到
+  `/data/exps/backup/mirror/{main,ablate,err}`（分开存，因 err 与主矩阵 run 目录同名），
+  每 6 h 打一个 tar、保留 8 份。
+- 结果收集用 `scripts/collect_supplementary_runs.sh`：err → `results/runs_err/`、
+  ablate → `results/runs_ablate/`，**不写入 `results/runs/`**；并校验混淆矩阵 10×10、
+  每类召回 10 项、α 恰为 {0,1}、同名组精度与主矩阵逐位相等。
+- **训练期间不提交 `results/`**：commit 会推进 HEAD，使后续 run 记录的 `git_commit`
+  与已完成组不一致，破坏“全矩阵同一代码锚点”的说法；12-05 全部跑完后一次性
+  `git add results/{runs,runs_err,runs_ablate,indices}`。
 
 ## 9. 禁止表述（黑名单）
 
@@ -229,7 +256,8 @@ m = 1000（每类 100 张为基准）：
 - ❌ 把 k-center 与论文基线并列比较。
 - ❌ “k-center 显著低于 random” → 只能写“均值略低（0.9 点内）、选择种子方差明显
   更大”；p = 0.23（按选择种子，n=3），不构成显著差异，见 §7-A 第 5 条。
-- ❌ “RDSS 优于随机”在差异小于 2σ 时下定论 → 写“同向但不显著”。
+- ❌ 用 n = 2 或单组结果宣称“RDSS 显著优于随机” → m250 现为 86.10 vs 85.07
+  （n = 2，第三训练种子待补），只能写“同向、量级与论文 +1.26 一致”，见 §7-A 第 6 条。
 - ❌ 用测试集调过的任何超参（lr、τ、μ）→ 见 D-13。
 - ❌ 把论文里的 “learning rate decay 0.0005” 写成 “weight decay 5e-4” → 论文没给
   weight decay，0.0005 是学习率衰减；我们的 wd 5e-4 来自 FixMatch 配方，属 D-10 口径。
