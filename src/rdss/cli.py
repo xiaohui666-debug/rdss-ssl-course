@@ -62,6 +62,16 @@ def build_parser() -> argparse.ArgumentParser:
         "--train-seed", type=int, default=None, help="训练种子，缺省取配置中的值"
     )
     train.add_argument("--device", default="cuda")
+    train.add_argument(
+        "--save-model",
+        action="store_true",
+        help="训练结束后保存 state_dict 到 run 目录的 model.pt（默认不保存）",
+    )
+    train.add_argument(
+        "--detailed-eval",
+        action="store_true",
+        help="最终评估额外输出混淆矩阵与每类召回率（默认只输出 acc / macro F1）",
+    )
 
     return parser
 
@@ -181,8 +191,17 @@ def _select(config: ExperimentConfig, seed: int) -> None:
     print(f"{method} budget={budget} seed={seed} -> {output} ({indices.size} 条)")
 
 
+def _run_dir(config: ExperimentConfig, seed_select: int, seed_train: int) -> Path:
+    return Path("results/runs") / f"{config.name}_sel{seed_select}_trn{seed_train}"
+
+
 def _train(
-    config: ExperimentConfig, seed_select: int, seed_train: int, device: str
+    config: ExperimentConfig,
+    seed_select: int,
+    seed_train: int,
+    device: str,
+    save_model: bool = False,
+    detailed_eval: bool = False,
 ) -> None:
     from rdss.fixmatch import run_fixmatch
 
@@ -196,6 +215,10 @@ def _train(
     images, labels, test_images, test_labels = load_cifar10(config.data_root)
     unlabeled = _unlabeled_pool(labels.size, labeled, config.train.unlabeled_pool)
 
+    model_path = None
+    if save_model:
+        model_path = _run_dir(config, seed_select, seed_train) / "model.pt"
+
     started = time.time()
     metrics = run_fixmatch(
         images=images,
@@ -208,6 +231,8 @@ def _train(
         seed=seed_train,
         device_name=device,
         num_classes=config.num_classes,
+        save_model_path=model_path,
+        detailed_eval=detailed_eval,
     )
     metrics["selection_seconds"] = selection_seconds
     metrics["train_seconds"] = round(time.time() - started, 1)
@@ -238,7 +263,7 @@ def _write_run(
     seed_train: int,
     metrics: dict[str, Any],
 ) -> None:
-    run_dir = Path("results/runs") / f"{config.name}_sel{seed_select}_trn{seed_train}"
+    run_dir = _run_dir(config, seed_select, seed_train)
     run_dir.mkdir(parents=True, exist_ok=True)
     payload = {
         "experiment": config.name,
@@ -292,7 +317,14 @@ def main(argv: list[str] | None = None) -> int:
         _select(config, seed)
     elif args.command == "train":
         train_seed = config.seed_train if args.train_seed is None else args.train_seed
-        _train(config, seed, train_seed, args.device)
+        _train(
+            config,
+            seed,
+            train_seed,
+            args.device,
+            save_model=args.save_model,
+            detailed_eval=args.detailed_eval,
+        )
     return 0
 
 
