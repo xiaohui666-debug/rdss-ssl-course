@@ -21,6 +21,9 @@ class SelectionConfig:
     budget: int = 250
     features: Path = Path("data/features/cifar10_clip_vit_b32.npy")
     l2: bool = False
+    # RDSS 的 α（代表性项权重）。None 表示沿用论文默认 1 - 1/√m；
+    # 显式取值用于 α 消融（论文 Table 4：α=0 去掉代表性项、α=1 去掉多样性项）。
+    alpha: float | None = None
 
 
 @dataclass(frozen=True)
@@ -109,13 +112,27 @@ def load_config(path: Path) -> ExperimentConfig:
             f"当前为 {train_config.unlabeled_pool!r}"
         )
 
+    selection_config = SelectionConfig(**selection)
+    alpha = selection_config.alpha
+    if alpha is not None:
+        if selection_config.method != "rdss":
+            raise ValueError(
+                f"{path}: selection.alpha 只对 method=rdss 生效，"
+                f"当前 method={selection_config.method!r}"
+            )
+        if not 0.0 <= alpha <= 1.0:
+            raise ValueError(
+                f"{path}: selection.alpha 必须落在 [0, 1]（论文 Table 4 的扫描区间），"
+                f"当前为 {alpha!r}"
+            )
+
     return ExperimentConfig(
         name=str(raw["name"]),
         data_root=Path(raw.get("data_root", "data/raw")),
         seed_select=int(raw["seed_select"]),
         seed_train=int(raw["seed_train"]),
         num_classes=int(raw["num_classes"]),
-        selection=SelectionConfig(**selection),
+        selection=selection_config,
         train=train_config,
         indices_dir=Path(raw.get("indices_dir", "results/indices")),
     )

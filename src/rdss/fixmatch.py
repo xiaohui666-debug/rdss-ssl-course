@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import random
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -20,7 +21,7 @@ from torch.utils.data import DataLoader, Dataset
 from torchvision import transforms
 
 from rdss.config import TrainConfig
-from rdss.metrics import accuracy, macro_f1
+from rdss.metrics import accuracy, confusion_matrix, macro_f1, per_class_recall
 
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)
@@ -181,6 +182,38 @@ def evaluate_metrics(
     }
 
 
+def evaluate_detailed(
+    model: nn.Module,
+    loader: DataLoader,
+    device: torch.device,
+    num_classes: int,
+) -> dict[str, Any]:
+    """在给定数据集上计算准确率、宏 F1、混淆矩阵与每类召回率。
+
+    只用于最终评估（``--detailed-eval``），训练过程中的周期评估仍走
+    :func:`evaluate_metrics`，避免把 10x10 混淆矩阵写进每个 history 点。
+    """
+    model.eval()
+    predictions = []
+    targets = []
+    with torch.no_grad():
+        for inputs, batch_targets in loader:
+            logits = model(inputs.to(device))
+            predictions.append(logits.argmax(dim=1).cpu())
+            targets.append(batch_targets.cpu())
+    predicted = torch.cat(predictions).numpy().astype(np.int64)
+    expected = torch.cat(targets).numpy().astype(np.int64)
+    return {
+        "test_accuracy": accuracy(expected, predicted),
+        "macro_f1": macro_f1(expected, predicted, num_classes),
+        "confusion_matrix": confusion_matrix(expected, predicted, num_classes),
+        "per_class_recall": per_class_recall(expected, predicted, num_classes),
+        "per_class_support": np.bincount(expected, minlength=num_classes)
+        .astype(int)
+        .tolist(),
+    }
+
+
 def run_fixmatch(
     images: NDArray[np.uint8],
     labels: NDArray[np.int64],
@@ -192,6 +225,8 @@ def run_fixmatch(
     seed: int,
     device_name: str = "cuda",
     num_classes: int = 10,
+    save_model_path: Path | None = None,
+    detailed_eval: bool = False,
 ) -> dict[str, Any]:
     """训练 FixMatch 并返回测试集指标。
 
@@ -199,6 +234,10 @@ def run_fixmatch(
     伪标签平均置信度与覆盖率（mask 比例），写入返回值的 ``history``。
     伪标签的**真实准确率**只能在训练结束后用标签复核，故单独在最后计算一次
     ``pseudo_label_accuracy``，不参与训练过程。
+
+    ``final_eval`` 与 ``model_path`` 只在开启 ``detailed_eval`` /
+    ``save_model_path`` 时出现，用于模型端误差分析；默认关闭，主矩阵的
+    ``metrics.json`` 结构与既有结果保持逐字段一致。
     """
     if device_name == "cuda" and not torch.cuda.is_available():
         device_name = "cpu"
@@ -358,7 +397,17 @@ def run_fixmatch(
     pool_loader = DataLoader(pool_dataset, batch_size=512, shuffle=False)
     pseudo_label_metrics = evaluate_metrics(model, pool_loader, device, num_classes)
 
-    if history and history[-1]["step"] == config.steps:
+    extras: dict[str, Any] = {}
+    if detailed_eval:
+        detailed = evaluate_detailed(model, test_loader, device, num_classes)
+        final_accuracy = detailed["test_accuracy"]
+        final_f1 = detailed["macro_f1"]
+        extras["final_eval"] = {
+            "confusion_matrix": detailed["confusion_matrix"],
+            "per_class_recall": detailed["per_class_recall"],
+            "per_class_support": detailed["per_class_support"],
+        }
+    elif history and history[-1]["step"] == config.steps:
         final_accuracy = float(history[-1]["test_accuracy"])
         final_f1 = float(history[-1]["macro_f1"])
     else:
@@ -366,9 +415,15 @@ def run_fixmatch(
         final_accuracy = final["test_accuracy"]
         final_f1 = final["macro_f1"]
 
+    if save_model_path is not None:
+        save_model_path.parent.mkdir(parents=True, exist_ok=True)
+        torch.save(model.state_dict(), save_model_path)
+        extras["model_path"] = str(save_model_path)
+
     return {
         "test_accuracy": final_accuracy,
         "macro_f1": final_f1,
         "pseudo_label_accuracy": pseudo_label_metrics["test_accuracy"],
         "history": history,
+        **extras,
     }

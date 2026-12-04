@@ -1,0 +1,7 @@
+defaults: fixmatch_base.yaml
+name: ablate_alpha1_m250
+selection:
+  method: rdss
+  budget: 250
+  l2: true
+  alpha: 1.0
