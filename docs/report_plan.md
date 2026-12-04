@@ -37,9 +37,10 @@
 - 规模：2 个预算 ×（random 6 + kcenter 6 + rdss 3）= **30 组**；
   random/k-center 为 3 选择种子 × 2 训练种子，RDSS 为 1 选择种子 × 3 训练种子
   （trn0/trn1 在主矩阵，trn2 在追加队列 `run_rdss_trn2.sh`）。
-- 单组实测 **87–95 min**（截至 12-03 20:56，m250 的 14 格全部完成，`train_seconds`
-  均值 91.1 min、最短 87.1、最长 95.4，折 20.8 ms/步 × 262144）；30 组约 45 h。
-  选样本身很轻：random <0.02 s、kcenter 13 s
+- 单组实测 **87–103 min**（截至 12-04 08:04，21 组已完成，`train_seconds` 均值
+  92.1 min；m250 十四格 91.1 min、m1000 前七组 94.1 min，单步约 20.8 ms × 262144）。
+  两预算训练步数与 batch 相同，差值未单独拆分（选样耗时 m1000 更长、GPU 分片争用
+  也在波动）。30 组约 46 h。选样本身很轻：random <0.02 s、kcenter 13 s
   （m250）/53 s（m1000）、rdss 115–132 s（m250）/273–279 s（m1000），取自各索引的
   `selection_seconds`。
 - 配方：`mu=1`、`steps=262144`、`unlabeled_pool=full`、`lr=0.03`、`batch=64`、
@@ -52,7 +53,7 @@
 
 | 编号 | 内容 | 数据来源 | 生成方式 | 状态 |
 | --- | --- | --- | --- | --- |
-| T1 | 主结果：2 预算 × 3 方法，mean±std，n | `results/runs/*/metrics.json` | `python scripts/summarize.py` | m250 的 14 格已出（12-03 20:55）；m1000 进行中；两预算的 rdss trn2 待补 |
+| T1 | 主结果：2 预算 × 3 方法，mean±std，n | `results/runs/*/metrics.json` | `python scripts/summarize.py` | m250 14 格完成（12-03 20:55）；m1000 7/14（12-04 08:04）；两预算的 rdss trn2 待补 |
 | T2 | 选样质量：类覆盖、选中集 NN、池覆盖率、重复 | `results/indices/*.json` + 特征 | `python scripts/analyze_selection.py` | **已完成**（`results/selection_analysis_m{250,1000}.{md,json}`） |
 | T3 | 效率：选样耗时、训练耗时、单步耗时 | 索引 `selection_seconds`；metrics `train_seconds` | 脚本汇总 | 数据齐，待整理 |
 | T4 | 消融：α=0（去代表性）、α=1（去多样性）vs 默认 α | 各 1 组，排队中 | 见 §6 | 排队中（锚点 `a5e22cd`） |
@@ -218,15 +219,15 @@ m = 1000（每类 100 张为基准）：
 | 事项 | 依赖 | 状态 / 预计 |
 | --- | --- | --- |
 | 选择端分析 A（m250 + m1000） | 无 | **已完成**（12-03 15:35，产物 `results/selection_analysis_m*.md`） |
-| 主矩阵 28 组 | 进行中 | 12-04 18:10（m250 14 格 12-03 20:55 完成；m1000 14 格 20:55 起跑） |
-| rdss trn2 × 2 预算 | 等主矩阵 | 12-04 21:15 |
-| α 消融（α=0、α=1） | 索引已生成（`ablate_repo`，87–88 s/组；已拷回 `results/indices/rdss_m250_seed0_a{0,1}.json`） | 12-05 00:20 |
-| 模型端分析 B（3 组） | 代码副本已就位 | 12-05 05:00 |
+| 主矩阵 28 组 | 进行中 | 12-04 18:50（m250 14 格 12-03 20:55 完成；m1000 7/14，12-04 08:04） |
+| rdss trn2 × 2 预算 | 等主矩阵 | 12-04 22:00 |
+| α 消融（α=0、α=1） | 索引已生成（`ablate_repo`，87–88 s/组；已拷回 `results/indices/rdss_m250_seed0_a{0,1}.json`） | 12-05 01:10 |
+| 模型端分析 B（3 组） | 代码副本已就位 | 12-05 05:50 |
 | 主表 T1/T6 生成 | 全部跑完 | 12-05 上午 |
 | 报告初稿 | T1–T6、F1–F6 | 12-05 |
 
-以上时间按 m250 十四格实测均值 **91.1 min/组** 顺推（不是估算值套用旧经验），
-偏差主要来自 GPU 分片争用。
+以上时间按 21 组实测均值 **92.1 min/组**（m1000 段 94.1 min）顺推，偏差主要来自
+GPU 分片争用。
 
 四个排队进程已串成链，前一个结束自动启动下一个，不需要人工干预：
 `run_matrix36.sh` → `run_rdss_trn2.sh` → `run_ablate_train.sh` → `run_err_analysis.sh`。
