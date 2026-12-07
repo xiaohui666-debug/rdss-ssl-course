@@ -2,7 +2,8 @@
 
 数据来源
 --------
-- 选样耗时：``results/indices/<method>_m<budget>_seed<sel>.json`` 的 ``selection_seconds``
+- 选样耗时：``results/indices/<method>_m<budget>_seed<sel>.json``
+  的 ``selection_seconds``
 - 训练耗时：``results/runs/<experiment>_sel<sel>_trn<trn>/metrics.json`` 的
   ``metrics.train_seconds`` 与 ``train.steps``
 
@@ -90,11 +91,15 @@ def main() -> int:
 
     lines = []
     csv_rows = []
-    lines.append("| 预算 | 方法 | n | 选样耗时 (s) | 训练耗时 (min) | 单步 (ms) | 测试准确率 |")
+    lines.append(
+        "| 预算 | 方法 | n | 选样耗时 (s) | 训练耗时 (min) | 单步 (ms) | 测试准确率 |"
+    )
     lines.append("| --- | --- | --- | --- | --- | --- | --- |")
     for budget in BUDGETS:
         for method in METHODS:
-            subset = [r for r in runs if r["budget"] == budget and r["method"] == method]
+            subset = [
+                r for r in runs if r["budget"] == budget and r["method"] == method
+            ]
             if not subset:
                 continue
             sel_s = selection_seconds(method, budget)
@@ -111,7 +116,8 @@ def main() -> int:
             lines.append(
                 f"| {budget} | {method} | {len(subset)} | {sel_txt} | "
                 f"{st.mean(tr_min):.1f} ± {st.stdev(tr_min):.1f} | "
-                f"{st.mean(ms):.2f} | {st.mean(accs)*100:.2f} ± {st.stdev(accs)*100:.2f} |"
+                f"{st.mean(ms):.2f} | "
+                f"{st.mean(accs) * 100:.2f} ± {st.stdev(accs) * 100:.2f} |"
             )
             csv_rows.append(
                 dict(
@@ -119,7 +125,9 @@ def main() -> int:
                     method=method,
                     n=len(subset),
                     select_seconds_mean=round(st.mean(sel_s), 3) if sel_s else "",
-                    select_seconds_sd=round(st.stdev(sel_s), 3) if len(sel_s) > 1 else "",
+                    select_seconds_sd=round(st.stdev(sel_s), 3)
+                    if len(sel_s) > 1
+                    else "",
                     select_n=len(sel_s),
                     train_min_mean=round(st.mean(tr_min), 2),
                     train_min_sd=round(st.stdev(tr_min), 2),
@@ -138,8 +146,10 @@ def main() -> int:
         "",
         "由 `python scripts/efficiency_table.py` 生成，勿手改。",
         "",
-        f"- 正式组 {len(runs)} 组；训练步数 {steps_set}；history 点数异常组：{bad_hist or '无'}",
-        "- 选样耗时取自索引文件 `selection_seconds`（RDSS 同一选择种子多组训练共用一次选样）",
+        f"- 正式组 {len(runs)} 组；训练步数 {steps_set}；"
+        f"history 点数异常组：{bad_hist or '无'}",
+        "- 选样耗时取自索引文件 `selection_seconds`"
+        "（RDSS 同一选择种子多组训练共用一次选样）",
         "- 单步 = train_seconds × 1000 / steps",
         "",
     ]

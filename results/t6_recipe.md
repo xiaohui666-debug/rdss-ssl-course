@@ -6,7 +6,7 @@
 - 配方列全部取自各 run 的 `metrics.json`，未做任何补写
 - 配方同质：steps=262144、batch_size=64、lr=0.03、weight_decay=0.0005、tau=0.95、lambda_u=1.0、mu=1
 
-| run | 预算 | 种子(sel/trn) | steps | bs | lr | wd | τ | λ_u | μ | commit | acc |
+| run | 预算 | sel/trn | steps | bs | lr | wd | τ | λ_u | μ | commit | acc |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | kcenter_m1000 | 1000 | 0/0 | 262144 | 64 | 0.03 | 0.0005 | 0.95 | 1.0 | 1 | b0f4417 | 88.54 |
 | kcenter_m1000 | 1000 | 0/1 | 262144 | 64 | 0.03 | 0.0005 | 0.95 | 1.0 | 1 | b0f4417 | 88.44 |

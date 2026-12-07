@@ -40,22 +40,37 @@ INDICES = ROOT / "results" / "indices"
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--features", default=os.environ.get(
-        "RDSS_FEATURES", str(ROOT.parent / ".local" / "data" / "cifar10_clip_vit_b32_l2.npy")))
-    ap.add_argument("--labels", default=os.environ.get(
-        "RDSS_LABELS", str(ROOT.parent / ".local" / "data" / "cifar10_train_labels.npy")))
+    ap.add_argument(
+        "--features",
+        default=os.environ.get(
+            "RDSS_FEATURES",
+            str(ROOT.parent / ".local" / "data" / "cifar10_clip_vit_b32_l2.npy"),
+        ),
+    )
+    ap.add_argument(
+        "--labels",
+        default=os.environ.get(
+            "RDSS_LABELS",
+            str(ROOT.parent / ".local" / "data" / "cifar10_train_labels.npy"),
+        ),
+    )
     args = ap.parse_args()
 
     feats = Path(args.features)
     if not feats.exists():
-        print(f"[error] 找不到特征文件：{feats}\n"
-              "        可在容器执行并下载：\n"
-              "        scp rdss:/data/rdss-ssl-course/data/features/cifar10_clip_vit_b32_l2.npy .local/data/")
+        print(
+            f"[error] 找不到特征文件：{feats}\n"
+            "        可在容器执行并下载：\n"
+            "        scp rdss:/data/rdss-ssl-course/data/features/"
+            "cifar10_clip_vit_b32_l2.npy .local/data/"
+        )
         return 2
     x = np.load(feats)
     labels = np.load(Path(args.labels)) if Path(args.labels).exists() else None
-    print(f"[load] features {x.shape} {x.dtype}；labels "
-          f"{'缺失' if labels is None else labels.shape}")
+    print(
+        f"[load] features {x.shape} {x.dtype}；labels "
+        f"{'缺失' if labels is None else labels.shape}"
+    )
 
     # 完整谱，用于解释方差比例
     x64 = x.astype(np.float64, copy=False)
@@ -70,15 +85,16 @@ def main() -> int:
             vecs[:, k] *= -1
     coords = xc @ vecs[:, :2]
     ratio = vals[:2] / vals.sum()
-    print(f"[pca] 解释方差 PC1={ratio[0]*100:.1f}%  PC2={ratio[1]*100:.1f}%")
+    print(f"[pca] 解释方差 PC1={ratio[0] * 100:.1f}%  PC2={ratio[1] * 100:.1f}%")
 
     OUT.mkdir(parents=True, exist_ok=True)
     with (OUT / "f3_pca_coords.csv").open("w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
         w.writerow(["index", "pc1", "pc2", "label"])
         for i, (a, b) in enumerate(coords):
-            w.writerow([i, f"{a:.5f}", f"{b:.5f}",
-                        "" if labels is None else int(labels[i])])
+            w.writerow(
+                [i, f"{a:.5f}", f"{b:.5f}", "" if labels is None else int(labels[i])]
+            )
 
     rows = 0
     with (OUT / "f3_pca_selected.csv").open("w", newline="", encoding="utf-8") as fh:
@@ -96,14 +112,24 @@ def main() -> int:
                         rows += 1
     print(f"[selected] {rows} 行")
 
-    (OUT / "f3_pca_meta.json").write_text(json.dumps({
-        "features": feats.name,
-        "n_samples": int(x.shape[0]),
-        "dim": int(x.shape[1]),
-        "explained_variance_ratio": [round(float(v), 6) for v in ratio],
-        "method": "PCA via covariance eigendecomposition (numpy only), sign fixed",
-        "labels": None if labels is None else Path(args.labels).name,
-    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (OUT / "f3_pca_meta.json").write_text(
+        json.dumps(
+            {
+                "features": feats.name,
+                "n_samples": int(x.shape[0]),
+                "dim": int(x.shape[1]),
+                "explained_variance_ratio": [round(float(v), 6) for v in ratio],
+                "method": (
+                    "PCA via covariance eigendecomposition (numpy only), sign fixed"
+                ),
+                "labels": None if labels is None else Path(args.labels).name,
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
     print(f"[written] {OUT.relative_to(ROOT)}/f3_pca_{{coords,selected,meta}}")
     return 0
 

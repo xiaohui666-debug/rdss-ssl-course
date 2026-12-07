@@ -21,9 +21,23 @@ OUT_MD = ROOT / "results" / "t6_recipe.md"
 OUT_CSV = ROOT / "results" / "t6_recipe.csv"
 
 FIELDS = [
-    "experiment", "method", "budget", "seed_select", "seed_train",
-    "steps", "batch_size", "lr", "weight_decay", "tau", "lambda_u", "mu",
-    "unlabeled_pool", "features", "git_commit", "created_at", "test_accuracy",
+    "experiment",
+    "method",
+    "budget",
+    "seed_select",
+    "seed_train",
+    "steps",
+    "batch_size",
+    "lr",
+    "weight_decay",
+    "tau",
+    "lambda_u",
+    "mu",
+    "unlabeled_pool",
+    "features",
+    "git_commit",
+    "created_at",
+    "test_accuracy",
 ]
 
 
@@ -43,25 +57,27 @@ def main() -> int:
     rows = []
     for _, d in official_runs():
         sel, tr = d["selection"], d["train"]
-        rows.append(dict(
-            experiment=d["experiment"],
-            method=sel["method"],
-            budget=sel["budget"],
-            seed_select=d["seed_select"],
-            seed_train=d["seed_train"],
-            steps=tr["steps"],
-            batch_size=tr["batch_size"],
-            lr=tr["lr"],
-            weight_decay=tr["weight_decay"],
-            tau=tr["tau"],
-            lambda_u=tr["lambda_u"],
-            mu=tr["mu"],
-            unlabeled_pool=tr.get("unlabeled_pool", ""),
-            features=sel.get("features", ""),
-            git_commit=d["git_commit"][:7],
-            created_at=d.get("created_at", "")[:19],
-            test_accuracy=round(d["metrics"]["test_accuracy"], 4),
-        ))
+        rows.append(
+            dict(
+                experiment=d["experiment"],
+                method=sel["method"],
+                budget=sel["budget"],
+                seed_select=d["seed_select"],
+                seed_train=d["seed_train"],
+                steps=tr["steps"],
+                batch_size=tr["batch_size"],
+                lr=tr["lr"],
+                weight_decay=tr["weight_decay"],
+                tau=tr["tau"],
+                lambda_u=tr["lambda_u"],
+                mu=tr["mu"],
+                unlabeled_pool=tr.get("unlabeled_pool", ""),
+                features=sel.get("features", ""),
+                git_commit=d["git_commit"][:7],
+                created_at=d.get("created_at", "")[:19],
+                test_accuracy=round(d["metrics"]["test_accuracy"], 4),
+            )
+        )
     if not rows:
         print("[error] 无正式组")
         return 1
@@ -87,15 +103,16 @@ def main() -> int:
     head.append("")
 
     md = [
-        "| run | 预算 | 种子(sel/trn) | steps | bs | lr | wd | τ | λ_u | μ | commit | acc |",
+        "| run | 预算 | sel/trn | steps | bs | lr | wd | τ | λ_u | μ | commit | acc |",
         "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for r in rows:
         md.append(
-            f"| {r['experiment']} | {r['budget']} | {r['seed_select']}/{r['seed_train']} | "
+            f"| {r['experiment']} | {r['budget']} | "
+            f"{r['seed_select']}/{r['seed_train']} | "
             f"{r['steps']} | {r['batch_size']} | {r['lr']} | {r['weight_decay']} | "
             f"{r['tau']} | {r['lambda_u']} | {r['mu']} | {r['git_commit']} | "
-            f"{r['test_accuracy']*100:.2f} |"
+            f"{r['test_accuracy'] * 100:.2f} |"
         )
 
     OUT_MD.write_text("\n".join(head + md) + "\n", encoding="utf-8")

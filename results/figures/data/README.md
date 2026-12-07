@@ -1,4 +1,8 @@
-# 图表原料（由 `python scripts/export_figure_data.py` 生成）
+# 图表原料
+
+本目录的 csv 由脚本生成，**不要手改**：
+`scripts/export_figure_data.py`（F1/F4/F5）、`scripts/project_features.py`（F3）。
+本 README 与列说明由人工维护。
 
 | 文件 | 对应图 | 列 |
 | --- | --- | --- |
