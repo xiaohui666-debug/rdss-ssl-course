@@ -96,16 +96,19 @@ m1000 写成“相对趋势同上”是错的，已改。因此 m1000 的负向*
 | F5 | 混淆矩阵（分析 B） | 新跑的 3 组（random / kcenter / rdss，m250/sel0/trn0） | 乙 |
 | F6 | 效率对比（选样耗时 vs 预算） | T3 | 丙 |
 
-**原料已就绪**（12-07 14:24，`results/figures/data/`，由 `scripts/export_figure_data.py` 生成，
-列说明见同目录 `README.md`）：F1 → `f1_history.csv`（32 个正式 run × 256 点 × 7 字段）；
-F4 → `f4_class_counts.csv`（18 个默认 α 选择集 × 10 类计数）；F5 → `f5_confusion.csv`
-（误差分析 3 组 × 10×10）。F2 直接用 `results/summary.csv`，F6 直接用
-`results/t3_efficiency.csv`，F3 见下。
+**原料全部就绪**（12-07 14:26，`results/figures/data/`，列说明见同目录 `README.md`）：
 
-**F3 是唯一未就绪项**：特征文件 `cifar10_clip_vit_b32_l2.npy`（147 MB，50000×768，
-已 L2 归一化）只在容器 `/data/rdss-ssl-course/data/features/`，仓库不收录。做法是
-在容器上算 PCA/UMAP 到二维、只把坐标 CSV（50000×2）入库，投影脚本一并入库；
-补跑队列还在占用 CPU，故排在今晚训练收尾后执行，避免争用。
+| 图 | 原料文件 | 生成方式 | 规模 |
+| --- | --- | --- | --- |
+| F1 | `f1_history.csv` | `scripts/export_figure_data.py` | 32 个正式 run × 256 点 × 7 字段 |
+| F2 | `results/summary.csv` | `scripts/summarize.py` | 6 行（方法 × 预算） |
+| F3 | `f3_pca_coords.csv` + `f3_pca_selected.csv` | `scripts/project_features.py` | 50000×2 坐标 + 18 个索引的选中标记 |
+| F4 | `f4_class_counts.csv` | `scripts/export_figure_data.py` | 18 个默认 α 选择集 × 10 类计数 |
+| F5 | `f5_confusion.csv` | `scripts/export_figure_data.py` | 3 组 × 10×10 长表 |
+| F6 | `results/t3_efficiency.csv` | `scripts/efficiency_table.py` | 6 行（方法 × 预算） |
+
+F3 用 numpy 协方差特征分解做 PCA（不依赖 sklearn），解释方差 PC1 12.9% / PC2 6.9%，
+符号固定以保证可复现；147 MB 特征不入库，仅入库坐标。若丙要换 UMAP，按同一输入重算并保留脚本。
 
 所有图必须由脚本生成，脚本入库；不接受只贴截图（规范 §5.4）。
 
