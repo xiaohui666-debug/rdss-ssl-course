@@ -17,9 +17,10 @@
 1. **先编译正文、再拼封面**（本仓库旧草稿 `1b2b219:paper/build.sh` 就是这么做的）：
 
    ```python
-   import pymupdf                      # 需 pip install pymupdf
+   import pymupdf  # 需 pip install pymupdf
+
    out = pymupdf.open()
-   out.insert_pdf(pymupdf.open("assets/cover.pdf"))     # 第 1 页：封面
+   out.insert_pdf(pymupdf.open("assets/cover.pdf"))  # 第 1 页：封面
    out.insert_pdf(pymupdf.open("build/main_body.pdf"))  # 第 2 页起：正文
    out.save("姓名-学号.pdf")
    ```
