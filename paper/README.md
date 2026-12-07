@@ -1,73 +1,107 @@
-# 论文（IEEE 会议格式）
+# 论文（NeurIPS 2024 官方模板 + 课程封面）
 
-`main.tex` 是 IEEEtran 会议模板的骨架，包含全部章节、四张表（TABLE I–IV）、
-三处公式与 IEEE 参考文献格式。**正文数值全部来自本仓库 `results/` 下已入库的
-产物**，不是手写估计值。
+`main.pdf` 是最终提交件：**第 1 页为课程封面（原样拼页，未重排）**，第 2 页起为
+正文。正文使用 NeurIPS 2024 官方样式文件 `neurips_2024.sty`（未改动样式本身），
+原因是指导书明确要求「撰写项目报告（**NeurIPS/ICLR 格式**）」。
 
-## 与指导书的一处冲突（需要确认）
+## 依据
 
-指导书第 26 行写的是「撰写项目报告（**NeurIPS/ICLR 格式**）」，而本项目要求
-「符合 **IEEE** 论文规范」。两者版式不同（IEEE 为双栏 10 pt、约 6 页；NeurIPS
-为单栏 9 页）。当前按 IEEE 执行；若要改成 NeurIPS/ICLR，只需替换 documentclass
-与字号设置，正文结构可复用，但要重排图表位置。
+| 要求 | 出处 | 本仓库落实 |
+| --- | --- | --- |
+| 报告按 NeurIPS/ICLR 格式撰写 | 指导书第 1 页周计划表（第 11–15 周） | `neurips_2024.sty` + `[preprint]` 选项 |
+| 章节结构：摘要 / 1 引言 / 2 相关工作 / 3 方法 / 4 实验设置 / 5 结果与分析 / 6 局限与伦理 / 7 结论 / 附录 | 指导书 §9.4「课程论文结构」（第 17 页） | `main.tex` 逐节对应，见下表 |
+| 图表按学术论文格式绘制，区分论文原设置与课程缩减设置 | 指导书 §1.1 | §4.3 Deviations、§6 Limitations |
+| 封面用指定模板 | 课程附件 1 | `cover.pdf` 原样拼为第 1 页 |
+
+### 章节对应
+
+| 指导书 §9.4 | `main.tex` |
+| --- | --- |
+| 摘要 | `abstract`（问题、方法、数据、结果、结论各一句起头） |
+| 1 引言 | `\section{Introduction}`（含 H1–H3 三个可检验假设） |
+| 2 相关工作 | `\section{Related Work}`（2.1 一致性 SSL、2.2 子集选择） |
+| 3 方法 | `\section{Method}`（符号、式 (1)–(3)、Algorithm 1） |
+| 4 实验设置 | `\section{Experimental Setup}`（4.1 数据/特征/学生、4.2 预算与种子、4.3 偏离） |
+| 5 结果与分析 | `\section{Results and Analysis}`（主表、选择质量、α 消融、效率、误差、讨论） |
+| 6 局限与伦理 | `\section{Limitations and Ethics}`（算力、统计功效、外推、数据与伦理、生成式 AI 声明） |
+| 7 结论 | `\section{Conclusion}`（逐条回答 H1–H3，不引入新结果） |
+| 附录 | A 完整配方、B 复现命令、C 额外负结果、D 分工与数据可得性 |
+
+## 封面：不得改动
+
+`paper/cover.pdf` 与课程附件《论文封面.pdf》**逐字节相同**，构建时由 `build.sh`
+用 PyMuPDF 把它的第 1 页插入为输出第 1 页，不做缩放、重排或替换文字。校验值：
+
+```text
+sha256 73de5e9684f043633456cd4aa48a6fb343734cd380841799eb32b7a2aa45af7c  cover.pdf
+```
+
+该哈希同时写入 `main.pdf` 的元数据 `keywords=cover-sha256:...`，可随时核对。
+换封面时只替换 `paper/cover.pdf` 并重跑 `build.sh`，正文不受影响。
 
 ## 编译
 
 ```bash
 cd paper
-latexmk -pdf main.tex        # 或 pdflatex 两次
+bash build.sh          # 产物：main.pdf（封面 + 正文）；中间件 main_body.pdf
 ```
 
-本机 TeX Live 2026 已装 `IEEEtran.cls` / `IEEEtran.bst`，编译无警告（0 overfull）。
-若在 Overleaf：新建项目 → 上传 `main.tex` → 模板选 IEEEtran，无需额外配置。
+`build.sh` 会编译两次（交叉引用），检查日志中无 `!`、无 overfull、无 undefined
+reference 后合并封面；有任何一项不通过就直接报错退出。本机 TeX Live 2026 全绿
+（0 warning、0 overfull）。
 
-## IEEE 规范检查表（写作时逐项过）
+若用 Overleaf：上传 `main.tex`、`neurips_2024.sty`、`cover.pdf`，编译器选 pdfLaTeX；
+Overleaf 不跑 `build.sh`，需要手动把 `cover.pdf` 作为第 1 页合并。
 
-**版式**
-- [x] `\documentclass[conference]{IEEEtran}`，双栏，10 pt Times，A4
-- [x] 标题 24 pt 居中；作者块用 `\IEEEauthorblockN/A`，单位与邮箱按模板
-- [x] 摘要为单段、约 150–250 词；`Index Terms` 紧随摘要，字母序、逗号分隔
-- [x] 章节用罗马数字（I. INTRODUCTION），小节用 A. B. C.
-- [x] 公式右对齐编号 (1)(2)(3)，正文用 `\eqref{}` 引用
-- [x] 段落首行不缩进除首段外？——IEEE 首段用 `\IEEEPARstart`，其后段落正常缩进
+## NeurIPS 版式检查表
+
+**页面与版式**
+- [x] `\documentclass[10pt,a4paper]{article}` + `\usepackage[preprint]{neurips_2024}`
+- [x] 单栏，版心 5.5 in × 9 in（模板值）；纸张改为 A4 以便与中文封面同尺寸
+- [x] 标题 17 pt 加粗居中，作者块居中；摘要标题居中、正文两端对齐
+- [x] 章节用阿拉伯数字（1 / 1.1），与 NeurIPS 模板一致
+- [x] 页脚 "Preprint. Under review." 已清空（课程报告非投稿件），其余样式未动
 
 **表**
-- [x] 表题在**表上方**，编号 `TABLE I`(小型大写)，题注句末不加句号
-- [x] 三线表（`booktabs` 的 toprule/midrule/bottomrule），无竖线
-- [x] 表中重复的量纲写在表头，不写在每个单元格
-- [x] 表宽不超过栏宽（本模板对 TABLE IV 用了 `\footnotesize` + `\tabcolsep=4pt`）
+- [x] 表题在表**上方**，`Table 1:` 起头；三线表（booktabs），无竖线
+- [x] 表中重复量纲写在表头；`$n$` 与种子数在题注说明
+- [x] 表宽不超过版心
 
 **图**
-- [ ] 图题在**图下方**，以 `Fig. 1.` 起头（注意是 `Fig.` 不是 `Figure`）
-- [ ] 位图 ≥300 dpi，矢量优先（PDF/EPS）；图中字号不小于 8 pt
-- [ ] 图内不画标题，图例放图内或图题中说明
-- [ ] 引用写作 `Fig. 1`、`Table I`（正文中 Table 用罗马数字、Fig 用阿拉伯数字）
+- [ ] 图题在图**下方**，`Figure 1:` 起头；矢量 PDF 优先，位图 ≥300 dpi
+- [ ] 图内不画标题，轴名与单位齐全，误差条或种子数写清
+- [ ] 引用写作 `Figure 1`、`Table 1`（NeurIPS 用阿拉伯数字，不用罗马数字）
 
 **文字与引用**
-- [x] 首次出现的缩写给全称（SSL、RDSS、TV）
-- [x] 数字与单位间空格（`2\,GB`、`121\,s`）；百分号紧贴数字（`85.98\%`）
-- [x] 引用用方括号顺序编码 `[1]`、`[1]–[3]`；参考文献 IEEE 风格（作者缩写 + 题名 + 会议/期刊 + 年 + 页）
-- [x] 不用「we can see」「obviously」这类口语；时态：方法用现在时、实验用过去时
-- [ ] 作者姓名、学号、单位：替换模板占位符（最终 PDF 命名「姓名-学号-姓名-学号」）
+- [x] 首次出现的缩写给全称（SSL、RDSS、TV、NN）
+- [x] 数字与单位间空格（`121\,s`）；百分号紧贴数字（`85.98\%`）
+- [x] `natbib` 数字模式，正文 `[1]`、`[1]–[3]`；参考文献 8 条，均为可核查的正式发表版本
+- [x] 不使用「we can see」「obviously」；方法现在时、实验过去时
+- [x] 结论不超出证据：m=1000 只写方向与「待复现的假设」，不写显著更差
 
 ## 表/图与仓库产物的对应
 
 | 论文位置 | 数据来源（已入库） | 生成脚本 |
 | --- | --- | --- |
-| TABLE I 主结果 | `results/summary.csv` | `scripts/summarize.py` |
-| TABLE II 选择质量 | `results/selection_analysis_m{250,1000}.json` | `scripts/analyze_selection.py` |
-| TABLE III α 消融 | `results/runs_ablate/*/metrics.json` | — （`scripts/collect_supplementary_runs.sh` 校验） |
-| TABLE IV 效率 | `results/t3_efficiency.csv` | `scripts/efficiency_table.py` |
-| 配方追溯（附录） | `results/t6_recipe.csv` | `scripts/recipe_table.py` |
-| Fig. 1 训练曲线 | `results/figures/data/f1_history.csv` | `scripts/export_figure_data.py` |
-| Fig. 2 每类计数 | `results/figures/data/f4_class_counts.csv` | 同上 |
-| Fig. 3 混淆矩阵 | `results/figures/data/f5_confusion.csv` | 同上 |
-| Fig. 4 特征投影（可选） | `results/figures/data/f3_pca_*.csv` | `scripts/project_features.py` |
+| Table 1 主结果 | `results/summary.csv` | `scripts/summarize.py` |
+| Table 2 选择质量 | `results/selection_analysis_m{250,1000}.json` | `scripts/analyze_selection.py` |
+| Table 3 α 消融 | `results/runs_ablate/*/metrics.json` | `scripts/collect_supplementary_runs.sh` 校验 |
+| Table 4 效率 | `results/t3_efficiency.csv` | `scripts/efficiency_table.py` |
+| Table 5 配方追溯 | `results/t6_recipe.csv` | `scripts/recipe_table.py` |
+| Figure 1 训练曲线 | `results/figures/data/f1_history.csv` | `scripts/export_figure_data.py` |
+| Figure 2 每类计数 | `results/figures/data/f4_class_counts.csv` | 同上 |
+| Figure 3 混淆矩阵 | `results/figures/data/f5_confusion.csv` | 同上 |
+| Figure 4 特征投影（可选） | `results/figures/data/f3_pca_*.csv` | `scripts/project_features.py` |
 
 ## 待补
 
-1. 作者块：姓名、学号、单位（模板中为 `Member A/B/C` 占位）。
-2. 图：目前只有模板注释块，图由丙按上表数据绘制后放入 `paper/figures/`。
-3. TABLE III 的 $m=1000$ 四行：α=0 / α=1 的训练种子复现（trn1、trn2）仍在跑，
+1. 图：目前只有 `figure` 注释模板，图由丙按上表数据绘制后放入 `paper/figures/`。
+2. Table 3 的 $m=1000$ 四行：α=0 / α=1 的训练种子复现（trn1、trn2）仍在跑，
    跑完后把「preliminary」改为三种子均值，并同步 `docs/report_plan.md` §7-A。
-4. 若指导书要求附录：把 `results/t6_recipe.md` 的完整表与复现命令移入附录。
+3. 附录 D 的 `member A/B/C` 需替换为三位成员的真实分工（封面已有姓名与学号，
+   论文作者块已填；分工归属需组内确认后改两处括号）。
+4. 最终 PDF 按指导书 §9.5 命名：`区颖欣202425330217-黄逸云202425330210-邓晓慧202425330207.pdf`
+   （提交前从 `paper/main.pdf` 复制改名，不要改文件内容）。
+
+> 上一版曾用 IEEEtran 双栏（提交 `398c75b`），与指导书「NeurIPS/ICLR 格式」不符，
+> 已整体替换；IEEE 版的表格内容与数值全部沿用，只改了版式与章节编号。
