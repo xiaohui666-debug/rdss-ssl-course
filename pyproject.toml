@@ -36,6 +36,11 @@ target-version = "py39"
 # 第三方代码原样入库，不参与风格检查（改了就失去“逐字节一致”的意义）
 extend-exclude = ["third_party"]
 
+[tool.ruff.format]
+# 文档里的示例代码块是给人读的，注释对齐常按版面需要调整；
+# 让 ruff format 只管 .py/.pyi，避免文档改动把 CI 的格式检查拖红。
+exclude = ["*.md", "**/*.md"]
+
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
 
