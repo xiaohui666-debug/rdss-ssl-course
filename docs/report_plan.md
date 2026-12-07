@@ -80,10 +80,10 @@ m1000 写成“相对趋势同上”是错的，已改。因此 m1000 的负向*
 | --- | --- | --- | --- | --- |
 | T1 | 主结果：2 预算 × 3 方法，mean±std，n | `results/runs/*/metrics.json` | `python scripts/summarize.py` | **已生成**（12-07 14:02 按 n=5 重算，`results/summary.{csv,md}`，6 行） |
 | T2 | 选样质量：类覆盖、选中集 NN、池覆盖率、重复 | `results/indices/*.json` + 特征 | `python scripts/analyze_selection.py` | **已完成**（`results/selection_analysis_m{250,1000}.{md,json}`） |
-| T3 | 效率：选样耗时、训练耗时、单步耗时 | 索引 `selection_seconds`；metrics `train_seconds` | 脚本汇总 | 数据齐（32 组 92.5 min/组，选样均值见 §2），待整理 |
+| T3 | 效率：选样耗时、训练耗时、单步耗时 | 索引 `selection_seconds`；metrics `train_seconds` | `python scripts/efficiency_table.py` | **已生成**（12-07 14:22，`results/t3_efficiency.{csv,md}`；选样 m250 为 0.01 / 13.25 / 120.72 s、m1000 为 0.02 / 52.93 / 276.17 s；单步 20.2–21.8 ms） |
 | T4 | 消融：α=0（去代表性）、α=1（去多样性）vs 默认 α | m250 各 1 组已完成；m1000 α=0/0.98/1 各 1 组已完成，α=0 与 α=1 正补 trn1/trn2 | 见 §6 | m250 **已完成**（79.73 / 85.63 vs 86.26）；m1000 单种子 89.12 / 89.25 / 89.33（同种子默认 88.56），**复现中**（锚点 `a5e22cd`） |
 | T5 | 与论文对照：只列 Random→RDSS 的方向 | 论文 Table 1 + T1 | 手工对照，注明不可比 | **只能做 m=250**（论文 CIFAR-10 无 m=1000） |
-| T6 | 配方追溯表：32 组 ×（steps/mu/pool/种子/commit） | `configs/*.yaml` + run 名 | 待写脚本 | 待做 |
+| T6 | 配方追溯表：32 组 ×（steps/mu/pool/种子/commit） | 各 run 的 `metrics.json`（非配置推断） | `python scripts/recipe_table.py` | **已生成**（12-07 14:24，`results/t6_recipe.{csv,md}`；32 组、锚点唯一 `b0f4417`、配方同质 steps 262144 / bs 64 / lr 0.03 / wd 5e-4 / τ 0.95 / λ_u 1 / μ 1，脚本内含同质性自检） |
 
 ## 4. 图清单
 
@@ -95,6 +95,17 @@ m1000 写成“相对趋势同上”是错的，已改。因此 m1000 的负向*
 | F4 | 每类被选样本数（3 方法 × 2 预算） | 分析 A | 乙出数、丙画 |
 | F5 | 混淆矩阵（分析 B） | 新跑的 3 组（random / kcenter / rdss，m250/sel0/trn0） | 乙 |
 | F6 | 效率对比（选样耗时 vs 预算） | T3 | 丙 |
+
+**原料已就绪**（12-07 14:24，`results/figures/data/`，由 `scripts/export_figure_data.py` 生成，
+列说明见同目录 `README.md`）：F1 → `f1_history.csv`（32 个正式 run × 256 点 × 7 字段）；
+F4 → `f4_class_counts.csv`（18 个默认 α 选择集 × 10 类计数）；F5 → `f5_confusion.csv`
+（误差分析 3 组 × 10×10）。F2 直接用 `results/summary.csv`，F6 直接用
+`results/t3_efficiency.csv`，F3 见下。
+
+**F3 是唯一未就绪项**：特征文件 `cifar10_clip_vit_b32_l2.npy`（147 MB，50000×768，
+已 L2 归一化）只在容器 `/data/rdss-ssl-course/data/features/`，仓库不收录。做法是
+在容器上算 PCA/UMAP 到二维、只把坐标 CSV（50000×2）入库，投影脚本一并入库；
+补跑队列还在占用 CPU，故排在今晚训练收尾后执行，避免争用。
 
 所有图必须由脚本生成，脚本入库；不接受只贴截图（规范 §5.4）。
 
