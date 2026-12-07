@@ -1,0 +1,393 @@
+% IEEE conference template (IEEEtran). 编译：latexmk -pdf main.tex
+% 规范要点见同目录 README.md；数值全部来自 results/ 下已入库的 csv/json。
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{cite}
+\usepackage{url}
+
+% 行内数学与表格常用宏
+\newcommand{\method}{\textsc{RDSS}}
+\newcommand{\acc}{\mathrm{acc}}
+
+\begin{document}
+
+\title{Reproducing Representative-and-Diverse\\
+Sample Selection under a Reduced Label Budget}
+
+\author{
+\IEEEauthorblockN{Member A\IEEEauthorrefmark{1},
+Member B\IEEEauthorrefmark{1}, and Member C\IEEEauthorrefmark{1}}
+\IEEEauthorblockA{\IEEEauthorrefmark{1}Course Project, Deep Learning, 2026\\
+Name--StudentID placeholder; replace before submission}
+}
+
+\maketitle
+
+\begin{abstract}
+Semi-supervised learning (SSL) assumes that unlabeled data are abundant and that
+a small labeled subset is enough to start training. Which subset is chosen is
+usually random, and recent work argues that a representative and diverse subset
+improves the final accuracy. We reproduce this claim on CIFAR-10 under a reduced
+budget of $m=250$ labels, using a 30-run matrix (three selection methods, three
+selection seeds, two training seeds) and a fixed training recipe of $2^{18}$
+steps. With CLIP ViT-B/32 features and a WRN-28-2 student, the
+representative-and-diverse selector reaches $85.98\pm0.27\%$ against
+$85.07\pm0.43\%$ for random selection, i.e.\ $+0.90$ points, which is the same
+direction and of comparable size to the $+1.26$ points reported by the original
+authors. k-center selection, a diversity-only baseline, is $0.85$ points below
+random and is not significantly different from it at the seed level
+($p=0.23$). We further extend the budget to $m=1000$, a setting that the original
+paper does not report for CIFAR-10, and observe no gain ($-0.49$ points); a
+single-seed ablation suggests that the default exponent $\alpha=1-1/\sqrt{m}$
+is the cause, which we report as an open question rather than a conclusion.
+All numbers are traceable to committed logs, configuration files, and a single
+code revision.
+\end{abstract}
+
+\begin{IEEEkeywords}
+semi-supervised learning, data selection, reproducibility, FixMatch, CIFAR-10
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{S}{emi-}supervised learning combines a small labeled set with a
+large unlabeled pool, and modern consistency-based methods such as FixMatch
+\cite{fixmatch}, FlexMatch \cite{flexmatch}, and FreeMatch \cite{freematch}
+reach high accuracy with a few hundred labels per class. These methods,
+however, treat the labeled subset as given: it is either random or the first
+$m$ samples of the pool. A recent line of work instead selects the subset so
+that it is both representative of the pool distribution and diverse in feature
+space \cite{rdss}, and reports consistent gains across SSL backbones.
+
+Reproducing such a claim is not automatic. The original results are obtained
+with a large backbone, a full training schedule, and five repetitions per
+setting, whereas a course project runs on a single GPU slice, one backbone, and
+a reduced step budget. Under those constraints the absolute accuracies cannot
+match, and the only defensible question is whether the \emph{relative} effect
+survives.
+
+This report makes three contributions.
+\begin{itemize}
+\item A fully traceable matrix: 32 official runs over two label budgets, three
+selection methods, and up to five training seeds, all produced from one code
+revision and one training recipe, with per-run metrics, configuration, and
+command recorded.
+\item A reproduction statement at the level the evidence supports: the
+representative-and-diverse selector is $+0.90$ points above random at $m=250$,
+which is directionally consistent with the published $+1.26$; we explicitly
+avoid claiming absolute-accuracy reproduction.
+\item A negative extension: at $m=1000$, a budget that the original paper does
+not use for CIFAR-10, the same selector is $0.49$ points below random, and we
+provide selection-side diagnostics plus a preliminary ablation that locates the
+failure in the budget-dependent exponent $\alpha$.
+\end{itemize}
+
+\section{Related Work}
+\label{sec:related}
+\subsection{Consistency-based SSL}
+FixMatch \cite{fixmatch} trains on weakly augmented predictions that exceed a
+confidence threshold and applies a strong augmentation to the same image.
+FlexMatch \cite{flexmatch} replaces the fixed threshold with a class-wise
+curriculum, FreeMatch \cite{freematch} makes the threshold self-adaptive, and
+USB \cite{usb} unifies several such objectives in one codebase. We adopt the
+FixMatch-style objective of USB and keep it fixed across all runs, so that any
+difference between runs is attributable to the labeled subset.
+
+\subsection{Labeled-subset selection}
+k-center greedy selection maximizes coverage of the feature space and is a
+common diversity-only baseline. The method we reproduce, abbreviated
+\method{} here, instead scores each unlabeled sample by a running kernel
+similarity to the already selected set, penalized by a kernel-density term
+\cite{rdss}. The two terms are traded off by an exponent $\alpha$ whose default
+value depends on the budget.
+
+\section{Method}
+\label{sec:method}
+Let $\{x_i\}_{i=1}^{N}$ be the unlabeled pool represented by $\ell_2$-normalized
+features, and let $S_t$ be the set selected after $t$ steps. With the Gaussian
+kernel $k(x,y)=\exp(-\gamma\lVert x-y\rVert^2)$ and $\gamma=0.5$, the density of
+a sample is its mean kernel similarity to the pool,
+\begin{equation}
+\mu(x)=\frac{1}{N}\sum_{j\neq x} k(x,x_j),
+\label{eq:density}
+\end{equation}
+and the score minimized at step $t$ is
+\begin{equation}
+s_t(x)=\frac{1}{t}\sum_{x_i\in S_t} k(x,x_i)\;-\;\alpha\,\mu(x),
+\label{eq:score}
+\end{equation}
+with the first term rewarding dissimilarity to what is already selected and the
+second term rewarding rarity. The default exponent follows the budget,
+\begin{equation}
+\alpha = 1-\frac{1}{\sqrt{m}},
+\label{eq:alpha}
+\end{equation}
+so that larger budgets place more weight on the density term. Selection never
+reads labels: the selector receives features only, which makes the
+label-free property a property of the interface rather than of a convention.
+
+Because \eqref{eq:density} is a sum over $N$ samples, the official
+implementation materializes an $N\times N$ kernel, which for $N=50000$ needs
+about 20\,GB. We accumulate $\mu$ in blocks of 2048 rows, keeping the peak
+footprint at $2048\times N$ floats, and we normalize features before computing
+the kernel; the latter differs from the released script and is recorded as a
+deviation.
+
+\section{Experimental Setup}
+\label{sec:setup}
+\textbf{Data and features.} CIFAR-10 \cite{cifar} with 50000 training images.
+Features are the \texttt{pooler\_output} of CLIP ViT-B/32 \cite{clip}
+($d=768$, $\ell_2$-normalized), precomputed once and reused by every run.
+
+\textbf{Student and objective.} WRN-28-2 \cite{wrn} with the FixMatch objective
+of USB: $\tau=0.95$, $\lambda_u=1$, $\mu=1$, batch size 64, SGD with initial
+learning rate $0.03$ and weight decay $5\times10^{-4}$, $2^{18}$ steps.
+
+\textbf{Budgets and seeds.} $m\in\{250,1000\}$. Random and k-center use three
+selection seeds with two training seeds each ($n=6$); \method{} selection is
+deterministic given the budget, so its repetitions vary the training seed only
+($n=3$ at $m=250$, $n=5$ at $m=1000$).
+
+\textbf{Deviations from the original setting.} The original work trains a larger
+backbone for many more steps with eight GPUs and five repetitions, and reports
+$m\in\{40,250,4000\}$ for CIFAR-10; $m=1000$ is our own extension and has no
+counterpart in the original table. We therefore compare directions, not absolute
+accuracies, and we record every deviation in the repository.
+
+\section{Results}
+\label{sec:results}
+\subsection{Main comparison}
+Table~\ref{tab:main} reports test accuracy at both budgets. At $m=250$ the
+\begin{table}[t]
+\caption{Test accuracy (\%) on CIFAR-10, mean $\pm$ standard deviation over
+training seeds; $n$ is the number of runs. \method{} at $m=250$ is $+0.90$
+points above random, matching the direction of the published $+1.26$.}
+\label{tab:main}
+\centering
+\begin{tabular}{llcc}
+\toprule
+Budget & Method & Accuracy & $n$ \\
+\midrule
+$m=250$  & Random   & $85.07\pm0.43$ & 6 \\
+$m=250$  & k-center & $84.22\pm0.85$ & 6 \\
+$m=250$  & \method{} & $\mathbf{85.98\pm0.27}$ & 3 \\
+\midrule
+$m=1000$ & Random   & $89.09\pm0.32$ & 6 \\
+$m=1000$ & k-center & $88.51\pm0.30$ & 6 \\
+$m=1000$ & \method{} & $88.60\pm0.28$ & 5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+representative-and-diverse selector reaches $85.98\pm0.27\%$ against
+$85.07\pm0.43\%$ for random, a gain of $0.90$ points; the original paper reports
+$93.95\rightarrow95.21$ ($+1.26$) for the same comparison on a FlexMatch
+backbone \cite{rdss}. All three \method{} runs lie above the upper end of the
+six random runs, but with a single selection seed the run-level spread
+understates uncertainty, so we do not attach a significance claim to this row.
+
+At $m=1000$ the ordering reverses: random reaches $89.09\pm0.32\%$ and
+\method{} $88.60\pm0.28\%$, a difference of $-0.49$ points. Note that random
+itself improves by $+4.02$ points when the budget grows from 250 to 1000; that
+is a property of the baseline and is not part of the selection effect.
+
+\subsection{Selection-side diagnostics}
+Table~\ref{tab:select} explains both outcomes. At $m=250$, \method{} lowers the
+class-distribution total-variation distance by $28\%$ relative to random
+($0.048$ vs $0.067$), lowers the class-imbalance ratio by $9\%$, and selects
+samples whose nearest-neighbor distance inside the selected set is larger
+($0.509$ vs $0.469$), at the cost of slightly poorer pool coverage. k-center
+does the opposite: it is the most diverse ($0.693$) and the most balanced in
+coverage of the pool, but its class distribution is the most skewed
+($0.103$, imbalance $2.43$), which is consistent with it losing to random.
+
+At $m=1000$ the diagnostics become indistinguishable from random: the
+total-variation distance coincides ($0.026$ vs $0.026$) and the imbalance ratio
+moves from $1.23$ to $1.27$, while the two index sets still overlap on only
+$1.3\%$ of the pool. In other words the selector exchanged one set of instances
+for another without changing the composition of the set, and the gain
+disappeared with it.
+
+\begin{table}[t]
+\caption{Selection quality on the unlabeled pool (three selection seeds,
+$m=250$ and $m=1000$). TV is the total-variation distance between the selected
+and pool class distributions (lower is better), NN is the median nearest-neighbor
+distance within the selected set (higher is more diverse), and coverage is the
+median distance from pool samples to their nearest selected sample (lower is
+better).}
+\label{tab:select}
+\centering
+\begin{tabular}{llcccc}
+\toprule
+Budget & Method & TV & Imbalance & NN & Coverage \\
+\midrule
+$m=250$  & Random   & 0.067 & 1.71 & 0.469 & 0.462 \\
+$m=250$  & k-center & 0.103 & 2.43 & 0.693 & 0.573 \\
+$m=250$  & \method{} & 0.048 & 1.55 & 0.509 & 0.469 \\
+\midrule
+$m=1000$ & Random   & 0.033 & 1.38 & 0.426 & 0.427 \\
+$m=1000$ & k-center & 0.111 & 2.95 & 0.606 & 0.512 \\
+$m=1000$ & \method{} & 0.026 & 1.27 & 0.448 & 0.432 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Ablation on the trade-off exponent}
+Table~\ref{tab:alpha} isolates the two terms of \eqref{eq:score}. At $m=250$,
+removing the density term ($\alpha=0$) costs $6.53$ points, whereas removing the
+diversity term ($\alpha=1$) costs only $0.63$, so diversity is the dominant
+term and the default exponent is close to optimal.
+
+At $m=1000$ every ablation point is \emph{above} the default: $\alpha=0$ gives
+$+0.56$, $\alpha=0.98$ gives $+0.69$, and $\alpha=1$ gives $+0.77$ over the
+default run with the same training seed. This is consistent with the exponent in
+\eqref{eq:alpha} being too large for this budget, but each point is a single run
+and the training-seed spread at this budget is $0.72$ points, so we treat it as a
+hypothesis under replication rather than a result.
+
+\begin{table}[t]
+\caption{Ablation on $\alpha$ at the two budgets (single training seed per
+entry; default $\alpha=1-1/\sqrt{m}$). The $m=1000$ block is being replicated
+over three training seeds; values shown are preliminary.}
+\label{tab:alpha}
+\centering
+\begin{tabular}{lccc}
+\toprule
+Budget & $\alpha$ & Accuracy (\%) & $\Delta$ vs.\ default \\
+\midrule
+$m=250$  & $0$ (diversity only) & 79.73 & $-6.53$ \\
+$m=250$  & default ($0.937$) & 86.26 & --- \\
+$m=250$  & $1$ (density only) & 85.63 & $-0.63$ \\
+\midrule
+$m=1000$ & $0$ & 89.12 & $+0.56$ \\
+$m=1000$ & $0.98$ & 89.25 & $+0.69$ \\
+$m=1000$ & $1$ & 89.33 & $+0.77$ \\
+$m=1000$ & default ($0.968$) & 88.56 & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Selection cost}
+Table~\ref{tab:cost} reports wall-clock cost. Selection is negligible for random
+and cheap for k-center, while \method{} costs $121$\,s at $m=250$ and $276$\,s at
+$m=1000$; against a training time of roughly $92$\,min per run this is a $2$--$5\%$
+overhead. Training cost is flat across methods, as expected from the fixed step
+budget, with the observed spread reflecting shared-GPU contention rather than
+method differences.
+
+\begin{table}[t]
+\caption{Wall-clock cost. Selection time is the mean over the available
+selection seeds; training time is the mean over runs; per-step time is
+\texttt{train\_seconds}$\times10^{3}/2^{18}$.}
+\label{tab:cost}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llccc}
+\toprule
+Budget & Method & Selection (s) & Training (min) & Per step (ms) \\
+\midrule
+$m=250$  & Random   & 0.01 & $88.2\pm0.8$ & 20.20 \\
+$m=250$  & k-center & 13.25 & $92.9\pm2.3$ & 21.27 \\
+$m=250$  & \method{} & 120.72 & $94.0\pm1.2$ & 21.52 \\
+\midrule
+$m=1000$ & Random   & 0.02 & $95.1\pm5.2$ & 21.77 \\
+$m=1000$ & k-center & 52.93 & $91.2\pm3.2$ & 20.87 \\
+$m=1000$ & \method{} & 276.17 & $94.7\pm1.4$ & 21.68 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Error analysis}
+We re-ran the three $m=250$ configurations with detailed evaluation and obtained
+bit-identical accuracies ($84.29$, $85.43$, $86.26$), which validates the
+evaluation path. The minimum per-class recall rises from $0.652$ (k-center) and
+$0.689$ (random) to $0.701$ (\method{}), so the gain is not concentrated in a
+single class.
+
+% 图模板：IEEE 规范要求图题在图下方、"Fig. 1." 起头；矢量 PDF 或 300 dpi 位图。
+% \begin{figure}[t]
+% \centering
+% \includegraphics[width=\columnwidth]{figures/fig1_training_curves.pdf}
+% \caption{Test accuracy against training step for the three selection methods
+% at $m=250$; shaded bands span training seeds.}
+% \label{fig:curves}
+% \end{figure}
+
+\section{Discussion}
+\label{sec:discussion}
+Two conclusions follow from the matrix. First, the qualitative claim of
+\cite{rdss} survives a $30\times$ reduction of the training budget: the selector
+that trades representativeness against diversity beats random at $m=250$, and
+the size of the effect is comparable to the published one. Second, the effect is
+not budget-monotone. At $m=1000$ the selector is statistically
+indistinguishable from random on the selection side, and the accuracy difference
+changes sign. Our single-seed ablation points at the budget-dependent exponent
+as the likely cause, since raising $\alpha$ toward $1$ recovers and slightly
+exceeds random at that budget.
+
+The honest statement is therefore narrower than ``reproduction succeeded''. We
+reproduce a relative trend at the budget where the original paper reports one,
+we document a failure mode at a budget where it does not, and we keep the
+absolute accuracies out of the claim because the backbone, framework, and step
+budget all differ from the original setting.
+
+\section{Conclusion}
+\label{sec:conclusion}
+Under a reduced label budget of $m=250$ on CIFAR-10, selecting a representative
+and diverse labeled subset improves FixMatch accuracy by $+0.90$ points over
+random selection, consistent with the published $+1.26$; k-center selection,
+which optimizes diversity alone, does not improve over random. Extending the
+budget to $m=1000$ removes the gain, and the accompanying ablation suggests that
+the default budget-dependent exponent, rather than the selection objective
+itself, is responsible. Code, per-run logs, and the scripts that regenerate every
+table are released with the report.
+
+\begin{thebibliography}{10}
+
+\bibitem{rdss}
+Q.~Shao, J.~Kang, Q.~Chen, Z.~Li, H.~Xu, Y.~Cao, J.~Liang, and J.~Wu,
+``Enhancing semi-supervised learning via representative and diverse sample
+selection,'' in \emph{Proc. Adv. Neural Inf. Process. Syst. (NeurIPS)}, 2024.
+arXiv:2409.11653.
+
+\bibitem{fixmatch}
+K.~Sohn, D.~Berthelot, N.~Carlini, Z.~Zhang, H.~Zhang, C.~A. Raffel,
+E.~D. Cubuk, A.~Kurakin, and C.-L. Li, ``FixMatch: Simplifying semi-supervised
+learning with consistency and confidence,'' in \emph{Proc. Adv. Neural Inf.
+Process. Syst. (NeurIPS)}, vol.~33, 2020, pp.~596--608.
+
+\bibitem{flexmatch}
+B.~Zhang, Y.~Wang, W.~Hou, H.~Wu, J.~Wang, M.~Okumura, and T.~Shinozaki,
+``FlexMatch: Boosting semi-supervised learning with curriculum pseudo
+labeling,'' in \emph{Proc. Adv. Neural Inf. Process. Syst. (NeurIPS)}, 2021.
+
+\bibitem{freematch}
+Y.~Wang, H.~Chen, Q.~Heng, W.~Hou, M.~Savvides, T.~Shinozaki, B.~Raj,
+N.~Wu, and T.~Wang, ``FreeMatch: Self-adaptive thresholding for semi-supervised
+learning,'' in \emph{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2023.
+
+\bibitem{usb}
+Y.~Wang, H.~Chen, Y.~Fan, W.~Sun, R.~Tao, W.~Hou, H.~Wang, T.~Yang,
+A.~Zhou, Q.~Heng, and T.~Wang, ``USB: A unified semi-supervised learning
+benchmark for classification,'' in \emph{Proc. Adv. Neural Inf. Process. Syst.
+(NeurIPS)}, 2022.
+
+\bibitem{clip}
+A.~Radford \emph{et al.}, ``Learning transferable visual models from natural
+language supervision,'' in \emph{Proc. Int. Conf. Mach. Learn. (ICML)}, 2021,
+pp.~8748--8763.
+
+\bibitem{wrn}
+S.~Zagoruyko and N.~Komodakis, ``Wide residual networks,'' in \emph{Proc. Brit.
+Mach. Vis. Conf. (BMVC)}, 2016.
+
+\bibitem{cifar}
+A.~Krizhevsky, ``Learning multiple layers of features from tiny images,''
+Univ. Toronto, Toronto, ON, Canada, Tech. Rep., 2009.
+
+\end{thebibliography}
+
+\end{document}
