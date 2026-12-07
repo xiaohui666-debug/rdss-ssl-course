@@ -1,0 +1,29 @@
+{
+  "experiment": "kcenter_m250",
+  "seed_select": 0,
+  "seed_train": 0,
+  "git_commit": "5339ed176d8be38b14301011371522d080d02a2f",
+  "command": "/data/rdss-ssl-course/src/rdss/cli.py train --config configs/kcenter_m250.yaml --seed 0 --train-seed 0 --device cuda",
+  "created_at": "2026-12-02T14:13:57+00:00",
+  "selection": {
+    "method": "kcenter",
+    "budget": 250,
+    "features": "data/features/cifar10_clip_vit_b32.npy"
+  },
+  "train": {
+    "steps": 131072,
+    "batch_size": 64,
+    "lr": 0.03,
+    "weight_decay": 0.0005,
+    "tau": 0.95,
+    "lambda_u": 1.0,
+    "mu": 1,
+    "num_workers": 3
+  },
+  "metrics": {
+    "test_accuracy": 0.7846,
+    "macro_f1": 0.7660453217486235,
+    "selection_seconds": 13.4967,
+    "train_seconds": 2618.3
+  }
+}
