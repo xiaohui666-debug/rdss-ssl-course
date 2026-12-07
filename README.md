@@ -28,6 +28,7 @@
 │   ├── kcenter_m1000.yaml
 │   └── rdss_m1000.yaml
 ├── data/README.md                # 数据卡，原始数据不入库
+├── assets/cover.pdf              # 课程封面（论文排版用，逐字节原样，见 assets/README.md）
 ├── docs/experiments.md           # 实验记录
 ├── docs/env.md                   # 容器环境与依赖版本
 ├── docs/course_deviations.md     # 与官方/指导书的偏离记录
