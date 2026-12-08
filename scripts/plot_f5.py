@@ -28,8 +28,9 @@ ORDER = [
 
 def main():
     df = pd.read_csv(DATA)
+    # 宽度固定为版心 5.5 in，插入时不缩放，图内 8 pt 即页面上的 8 pt
     plt.rcParams.update({"font.size": 8})
-    fig, axes = plt.subplots(1, 3, figsize=(7.4, 2.9), constrained_layout=True)
+    fig, axes = plt.subplots(1, 3, figsize=(5.3, 3.0), constrained_layout=True)
 
     im = None
     for ax, (experiment, label) in zip(axes, ORDER):
@@ -45,10 +46,10 @@ def main():
         im = ax.imshow(normalized, cmap="Blues", vmin=0, vmax=1)
         ax.set_title(label)
         ax.set_xticks(range(10))
-        ax.set_xticklabels(CLASSES, rotation=45, ha="right", fontsize=7)
+        ax.set_xticklabels(CLASSES, rotation=90, ha="center", fontsize=8)
         ax.set_yticks(range(10))
         if ax is axes[0]:
-            ax.set_yticklabels(CLASSES, fontsize=7)
+            ax.set_yticklabels(CLASSES, fontsize=8)
             ax.set_ylabel("True class")
         else:
             ax.set_yticklabels([])

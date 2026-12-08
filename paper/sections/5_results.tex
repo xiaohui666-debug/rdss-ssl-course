@@ -1,4 +1,4 @@
-\section{结果与分析}\label{sec:results}
+﻿\section{结果与分析}\label{sec:results}
 
 \subsection{主结果}\label{sec:main}
 
@@ -110,10 +110,10 @@ $m=1000$ & $-0.49$ & $-0.58$ \\
 \caption{$\alpha$ 消融（同种子配对比较，锚点 \texttt{a5e22cd}）。默认 $\alpha=1-1/\sqrt{m}$，$m=1000$ 为 $0.9684$、$m=250$ 为 $0.9368$}
 \label{tab:alpha}
 \footnotesize
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{2pt}
 \begin{tabular}{llcccc}
 \toprule
-预算 & $\alpha$ & 三个训练种子（\%） & 均值 $\pm$ sd & 相对同种子默认 & 解读 \\
+预算 & $\alpha$ & 三个训练种子（\%） & 均值 $\pm$ sd & 相对默认 & 解读 \\
 \midrule
 \multirow{4}{*}{$1000$} & $0$（去代表性） & 89.12 / 88.94 / 88.77 & $88.94 \pm 0.18$ & $+0.33 \pm 0.30$ & 持平或微正 \\
  & $0.98$（插值） & 89.25 & 单值 & $+0.69$ & 单点，不作趋势 \\
@@ -197,13 +197,7 @@ $m=1000$ & $-0.49$ & $-0.58$ \\
 
 \textbf{错误集中在 cat、bird、horse。} 逐类召回（附录表~\ref{tab:perclass}）显示，十个类中 cat 与 bird 始终最差：random 的 cat 为 $70.3\%$、bird 为 $68.9\%$；k-center 为 $65.2\%$ 与 $68.0\%$；RDSS 为 $70.1\%$ 与 $77.1\%$。automobile、ship、truck 始终最好（$93\%$ 以上）。RDSS 相对 random 的提升主要集中在 bird（$+8.2$ 点）与 horse（$+6.1$ 点），但在 airplane 上低 $3.9$ 点；k-center 的 deer 只有 $85.7\%$，比 random 低 $5.9$ 点。均值优势不是“全面提升”，而是“补几个短板、牺牲个别类”。
 
-\textbf{混淆方向。} 图~\ref{fig:confusion} 与附录表~\ref{tab:confusion} 给出按行归一化的混淆矩阵。三组最大的混淆都发生在 cat 与 dog 之间：random 的 cat$\to$dog 为 $14.9\%$、horse$\to$cat 为 $18.0\%$；k-center 的 cat$\to$dog 为 $20.2\%$、dog$\to$cat 为 $12.2\%$；RDSS 的 cat$\to$dog 为 $14.6\%$、horse$\to$cat 为 $11.0\%$。RDSS 的 bird 主要流向 airplane（$5.8\%$），而 random 的 bird 更多流向 deer（$14.8\%$），这解释了 RDSS 的 bird 召回为什么更高。需要提醒，这些比例来自单次运行，几个点的差异不足以支撑“某方法系统性改变了某一混淆方向”的强结论。
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figures/f5_confusion.pdf}
-\caption{$m=250$、选择种子 0、训练种子 0 的混淆矩阵（行归一化），从左到右为 random、k-center、RDSS。行为真值、列为预测，对角为正确率。单次运行，仅作方向性参考。}
-\label{fig:confusion}
-\end{figure}
+\textbf{混淆方向。} 附录图~\ref{fig:confusion} 与附录表~\ref{tab:confusion} 给出按行归一化的混淆矩阵。三组最大的混淆都发生在 cat 与 dog 之间：random 的 cat$\to$dog 为 $14.9\%$、horse$\to$cat 为 $18.0\%$；k-center 的 cat$\to$dog 为 $20.2\%$、dog$\to$cat 为 $12.2\%$；RDSS 的 cat$\to$dog 为 $14.6\%$、horse$\to$cat 为 $11.0\%$。RDSS 的 bird 主要流向 airplane（$5.8\%$），而 random 的 bird 更多流向 deer（$14.8\%$），这解释了 RDSS 的 bird 召回为什么更高。需要提醒，这些比例来自单次运行，几个点的差异不足以支撑“某方法系统性改变了某一混淆方向”的强结论。
 
 \textbf{三类归因。} 把主结果、选择端分析与误差分析合起来，性能差异可以拆成三个互不替代的来源。第一是选择问题：k-center 把预算花在稀疏区域，类别配比与覆盖都更差，训练端均值略低且对选择种子更敏感。第二是特征问题：本文所有方法共用同一份 CLIP 特征，没有做随机特征对照，因此只能说明“在这份特征上”的排序，不能断言特征失效时结论如何。第三是半监督优化与数据天花板：cat、bird、horse 在所有方法下都偏弱，这部分不是换选择器就能消除的，更可能来自 FixMatch 在几百张标签下的固有局限与类间语义重叠。本文不把 RDSS 的 $+0.90$ 解释为“更好的算法”，而解释为“在特征有效、预算很小时，选择准则恰好补上了少数难类的短板”；预算放宽后这一优势收窄到种子波动以内。
+

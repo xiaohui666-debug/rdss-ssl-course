@@ -17,8 +17,9 @@ BUDGETS = [250, 1000]
 
 def main():
     df = pd.read_csv(DATA)
+    # 宽度固定为版心 5.5 in，插入时不缩放，图内 8 pt 即页面上的 8 pt
     plt.rcParams.update({"font.size": 8})
-    fig, axes = plt.subplots(1, 2, figsize=(6.8, 2.6))
+    fig, axes = plt.subplots(1, 2, figsize=(5.3, 2.4))
 
     for ax, budget in zip(axes, BUDGETS):
         data, labels, colors = [], [], []
