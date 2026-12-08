@@ -1,0 +1,130 @@
+\section{与官方实现的偏离总表}\label{app:deviations}
+
+表~\ref{tab:deviations} 汇总本仓库与论文/官方实现之间的全部有意偏离。正文只展开影响结论解释的四条（D-08、D-09、D-10、D-14），其余在此列出，逐条写明原因，便于复核。
+
+\begin{table}[H]
+\centering
+\caption{与官方实现的偏离（D-01 为澄清项，不是偏离）}
+\label{tab:deviations}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{>{\centering\arraybackslash}p{0.055\linewidth}>{\raggedright\arraybackslash}p{0.12\linewidth}>{\raggedright\arraybackslash}p{0.24\linewidth}>{\raggedright\arraybackslash}p{0.26\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}}
+\toprule
+编号 & 项目 & 论文/官方 & 本仓库 & 影响与验证 \\
+\midrule
+D-01 & 特征维度 & \texttt{pooler\_output} & 同为 \texttt{pooler\_output}，$(50000,768)$ & 澄清 768 不是 512；两边一致 \\
+D-02 & 特征预处理 & 原始特征直接算核 & 按行 L2 归一化 & 避免 $\gamma=0.5$ 核下溢；核非零比例 $2.64\%\to100\%$ \\
+D-03 & 核矩阵 & 构造 $50000^2$ 矩阵 & 分块 GEMV，$O(n)$ 内存 & 避免 OOM；$N=5000$ 对拍序列一致 \\
+D-04 & 代码结构 & 官方脚本 & 单文件 \texttt{selectors.py} + CLI & 仅结构差异 \\
+D-05 & CLIP 权重 & 随机初始化 & 预训练权重 & 官方脚本未加载权重，特征近乎不随输入变化 \\
+D-06 & 数据下载 & 多伦多大学直链 & 百度云镜像 & 文件 MD5 与官方一致 \\
+D-07 & 运行环境 & CUDA 12.x & torch 2.14.1+cu130 & 前向/反向/显存实测正常 \\
+D-08 & 分类骨干 & WRN-28-2 & SmallCNN，1{,}148{,}874 参数 & 绝对精度不可比；方法间排序仍有效 \\
+D-09 & 训练步数 & 正文未给 & $2^{18}=262144$ & 唯一因算力妥协的配方项；末段仍在上升 \\
+D-10 & 半监督框架 & FlexMatch/FreeMatch & FixMatch & 只对照相对趋势，不对照绝对精度 \\
+D-11 & 增强与数据集 & 未描述；含 CIFAR-100 & 无 Cutout；仅 CIFAR-10 & 正则略弱；三方法同步 \\
+D-12 & 无标注池 & 未核对 USB 源码 & 完整训练集（\texttt{full}） & 与 FixMatch 官方口径一致；标签不泄漏 \\
+D-13 & 学习率 & 随 batch 线性缩放 & 固定 $0.03$ & 避免用测试集调参；排序不受影响 \\
+D-14 & 无标注 batch 倍数 & FixMatch 默认 $\mu=7$ & $\mu=1$ & 绝对精度偏低；方法间排序不受影响 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{逐类召回与混淆结构}
+
+表~\ref{tab:perclass} 给出三组误差分析运行的逐类召回，表~\ref{tab:confusion} 给出每组按行归一化后最大的六个非对角混淆方向。三组均为 $m=250$、选择种子 0、训练种子 0，各一次运行，只作方向性参考。
+
+\begin{table}[H]
+\centering
+\caption{逐类召回率（\%，$m=250$，各方法单次运行）}
+\label{tab:perclass}
+\small
+\begin{tabular}{lccc}
+\toprule
+类别 & Random & k-center & RDSS \\
+\midrule
+airplane & $92.9$ & $91.4$ & $89.0$ \\
+automobile & $95.1$ & $93.8$ & $95.0$ \\
+bird & $68.9$ & $68.0$ & $77.1$ \\
+cat & $70.3$ & $65.2$ & $70.1$ \\
+deer & $91.6$ & $85.7$ & $89.4$ \\
+dog & $81.8$ & $77.9$ & $81.4$ \\
+frog & $92.0$ & $89.4$ & $90.9$ \\
+horse & $72.8$ & $82.1$ & $78.9$ \\
+ship & $95.4$ & $95.8$ & $96.6$ \\
+truck & $93.5$ & $93.6$ & $94.2$ \\
+\midrule
+总体 & $85.43$ & $84.29$ & $86.26$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{按行归一化后最大的六个非对角混淆方向（\%，$m=250$，单次运行）}
+\label{tab:confusion}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lll}
+\toprule
+Random & k-center & RDSS \\
+\midrule
+horse$\to$cat $18.0$ & cat$\to$dog $20.2$ & cat$\to$dog $14.6$ \\
+cat$\to$dog $14.9$ & dog$\to$cat $12.2$ & horse$\to$cat $11.0$ \\
+bird$\to$deer $14.8$ & bird$\to$dog $8.3$ & dog$\to$cat $8.8$ \\
+dog$\to$cat $9.4$ & horse$\to$cat $7.7$ & bird$\to$airplane $5.8$ \\
+bird$\to$airplane $5.9$ & bird$\to$cat $6.5$ & bird$\to$dog $5.2$ \\
+cat$\to$deer $4.5$ & bird$\to$airplane $6.5$ & airplane$\to$ship $4.7$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{$\alpha$ 消融的选择端指标}
+
+表~\ref{tab:alpha_select} 给出 $m=250$ 上默认 $\alpha$ 与两个端点的选择端指标（锚点 \texttt{a5e22cd}，单次选样）。$\alpha=0$ 的 TV、失衡比与池覆盖三项都是最差，与它在训练端 $-6.10$ 的跌幅同向；$\alpha=1$ 的指标反而最好，训练端却仍低于默认，说明选择端指标不能直接预测精度。
+
+\begin{table}[H]
+\centering
+\caption{$m=250$ 上 $\alpha$ 极值的选择端指标}
+\label{tab:alpha_select}
+\small
+\begin{tabular}{lccccc}
+\toprule
+$\alpha$ & 类分布 TV $\downarrow$ & 失衡比 $\downarrow$ & 选中集 NN $\uparrow$ & 池覆盖 $\downarrow$ & 每类最少/最多 \\
+\midrule
+$0$ & $0.1680$ & $3.31$ & $0.4696$ & $0.5814$ & 13 / 43 \\
+$0.9368$（默认） & $0.0480$ & $1.55$ & $0.5093$ & $0.4689$ & 20 / 31 \\
+$1$ & $0.0400$ & $1.48$ & $0.4784$ & $0.4588$ & 21 / 31 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{复现命令与产物对应}
+
+主矩阵与 $\alpha$ 消融分别在不同代码锚点上完成：主矩阵与 RDSS 的补充训练种子为 \texttt{b0f4417}，$\alpha$ 消融为 \texttt{a5e22cd}，误差分析为 \texttt{1bbe065}。复现时按下面的顺序执行，产物路径与正文表格一一对应。
+
+\begin{verbatim}
+# 1) 选样：随机 / k-center / RDSS（预算与种子见 configs/*.yaml）
+python -m rdss.cli select --config configs/random_m250.yaml
+python -m rdss.cli select --config configs/kcenter_m250.yaml
+python -m rdss.cli select --config configs/rdss_m250.yaml
+
+# 2) 训练：同一配方，只有索引不同
+python -m rdss.cli train --config configs/rdss_m250.yaml
+
+# 3) 汇总主表 T1 与效率表 T3
+python scripts/summarize.py          # results/summary.{csv,md}
+python scripts/efficiency_table.py   # results/t3_efficiency.{csv,md}
+
+# 4) 选择端诊断（T2）
+python scripts/analyze_selection.py  # results/selection_analysis_m{250,1000}.{md,json}
+
+# 5) 配方追溯表（T6）
+python scripts/recipe_table.py       # results/t6_recipe.{csv,md}
+
+# 6) 图表原料与作图
+python scripts/export_figure_data.py # F1/F4/F5 -> results/figures/data/*.csv
+python scripts/plot_f1.py            # 其余 plot_f2/f4/f5/f6、plot_pipeline 同理
+\end{verbatim}
+
+正文表~\ref{tab:main}、表~\ref{tab:delta} 来自 \texttt{results/summary.csv}；表~\ref{tab:selection} 来自 \texttt{results/selection\_analysis\_m\{250,1000\}.md}；表~\ref{tab:alpha} 来自 $\alpha$ 消融的 \texttt{metrics.json} 与同种子默认组；表~\ref{tab:efficiency} 来自 \texttt{results/t3\_efficiency.csv}；表~\ref{tab:bias} 来自 \texttt{results/kernel\_bias.json}；逐类召回与混淆矩阵来自 \texttt{results/runs\_err/*\_err/metrics.json} 的 \texttt{final\_eval} 字段。所有图由仓库内脚本生成，未使用截图或手工绘制。
