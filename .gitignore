@@ -39,6 +39,8 @@ clip-vit-base-patch32/
 Thumbs.db
 
 # LaTeX build artifacts
+paper/build/
+paper/dist/
 paper/main.pdf
 paper/main_body.pdf
 paper/figures/*.png
@@ -48,6 +50,9 @@ paper/*.fls
 paper/*.fdb_latexmk
 paper/*.synctex.gz
 paper/*.out
+paper/*.bbl
+paper/*.blg
+paper/*.toc
 
 # 本地临时文件（渲染图、一次性脚本）
 .local/

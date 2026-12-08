@@ -1,0 +1,76 @@
+% !TEX program = xelatex
+% 课程项目报告：NeurIPS 2024 模板 + A4 版面 + 中文（ctex scheme=plain）
+% 编译：latexmk -xelatex main.tex；封面拼接见 build.py
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage[UTF8,scheme=plain]{ctex}
+\PassOptionsToPackage{numbers,compress}{natbib}
+\usepackage[final]{neurips_2024}
+\usepackage{geometry}
+\geometry{a4paper}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{amsmath,amssymb}
+\usepackage{float}
+\usepackage{multirow}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\raggedbottom
+
+% 题注：「表 1　标题」「图 1　标题」
+\DeclareCaptionLabelSeparator{zhspace}{\hspace{1em}}
+\captionsetup{labelsep=zhspace,font=small}
+
+% 摘要标题改为中文（模板里是硬编码的 Abstract）
+\renewenvironment{abstract}{%
+  \vskip 0.075in%
+  \centerline{\large\bf 摘\quad 要}%
+  \vspace{0.5ex}%
+  \begin{quote}%
+}{%
+  \end{quote}%
+}
+
+% 去掉模板首页的会议通知页脚
+\makeatletter
+\renewcommand{\@notice}{}
+\makeatother
+
+\title{\textbf{低标注预算下的半监督样本选择：\\RDSS 的课程规模复现与诊断}}
+
+\author{%
+  区颖欣 \quad 黄逸云 \quad 邓晓慧 \\[2pt]
+  华南农业大学\quad 数据科学与大数据技术 \\[2pt]
+  2024 级数据科学 2 班
+}
+
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\input{sections/0_abstract}
+
+\input{sections/1_intro}
+\input{sections/2_related}
+\input{sections/3_method}
+\input{sections/4_experiment}
+\input{sections/5_results}
+\input{sections/6_limitations}
+\input{sections/7_conclusion}
+
+\clearpage
+\appendix
+\renewcommand{\thesection}{附录 \Alph{section}}
+\input{sections/appendix}
+
+\clearpage
+\bibliographystyle{unsrtnat}
+\bibliography{ref}
+
+\end{document}

@@ -1,0 +1,152 @@
+\section{方法}\label{sec:method}
+
+本节先给出符号与问题定义，再说明 RDSS 的选择目标与贪心求解，最后介绍三种选择器和共用的训练配方。图~\ref{fig:pipeline} 是全文的流程总览：一个固定的未标注池先经过冻结的 CLIP 抽取器变成特征矩阵，选择器只在这个矩阵上挑出 $m$ 个索引，被选中的样本取回标签后与无标注池一起送入同一套 FixMatch 训练，最终只在官方测试集上评估一次。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/f0_pipeline.pdf}
+\caption{整体流程：固定未标注池 $\rightarrow$ 冻结 CLIP 特征（$50000\times768$，L2 归一化）$\rightarrow$ 全池核密度 $\mu(x)$ 与贪心打分 $c(x)-\alpha\mu(x)$ $\rightarrow$ 选出 $m$ 个索引 $\rightarrow$ FixMatch 训练（SmallCNN，$2^{18}$ 步）$\rightarrow$ CIFAR-10 测试集评估。三种方法只在“选出哪 $m$ 个索引”这一步不同。}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{问题定义与符号}
+
+设未标注池为 $P=\{x_1,\dots,x_n\}\subset\mathbb{R}^{D}$，$n=50000$（CIFAR-10 训练集），标注预算为 $m\in\{250,1000\}$。样本选择的任务是：在不使用任何标签的前提下，从 $P$ 中挑出子集 $T\subset P$、$|T|=m$，只对 $T$ 中的样本索取标签，再以 $T$ 为有标注集、$P$ 为无标注池训练下游半监督模型。选择器只看到特征，看不到标签；标签只在训练与事后诊断阶段出现。
+
+特征由冻结的 CLIP ViT-B/32~\cite{radford2021learning} 抽取，取 \texttt{pooler\_output} 的 $768$ 维，并按行做 L2 归一化，记为 $\varphi(x)\in\mathbb{R}^{768}$，$\|\varphi(x)\|_2=1$。在单位球特征上定义高斯核
+\begin{equation}
+k(x,y)=\exp\!\big(-\gamma\|\varphi(x)-\varphi(y)\|^2\big),\qquad \gamma=0.5 .
+\end{equation}
+记 $\mathcal{H}$ 为对应再生核希尔伯特空间，$\mu_Q=\frac{1}{|Q|}\sum_{x\in Q}\varphi(x)$ 为集合 $Q$ 的均值嵌入，两个分布之间的最大均值差异为
+\begin{equation}
+\mathrm{MMD}_k^2(Q,R)=\|\mu_Q-\mu_R\|_{\mathcal{H}}^2 .
+\end{equation}
+表~\ref{tab:notation} 汇总全文符号。三种选择器共用同一份特征与同一套划分协议，唯一差别是选择规则本身，因此后续精度差异可以归因于“选了哪些样本”。
+
+\begin{table}[H]
+\centering
+\caption{符号表}
+\label{tab:notation}
+\small
+\begin{tabular}{>{\centering\arraybackslash}p{0.16\linewidth}>{\raggedright\arraybackslash}p{0.74\linewidth}}
+\toprule
+符号 & 含义 \\
+\midrule
+$P,\ n$ & 未标注池及其大小，$n=50000$ \\
+$T,\ m$ & 被选子集及其预算，$m\in\{250,1000\}$ \\
+$\varphi,\ d$ & 冻结特征映射（CLIP ViT-B/32）及维度，$d=768$ \\
+$k,\ \gamma$ & 高斯核及其带宽，$\gamma=0.5$ \\
+$\mu(x)$ & 候选 $x$ 与整个池的平均核相似度（代表性得分） \\
+$F_T(x)$ & 候选 $x$ 与已选集合 $T$ 的平均核相似度（冗余得分） \\
+$\alpha$ & 代表性权重，默认 $1-1/\sqrt{m}$ \\
+$\tau$ & FixMatch 伪标签置信度阈值，$\tau=0.95$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{RDSS 的选择目标}\label{sec:objective}
+
+RDSS 的核心观察是：好的子集应当同时“像整体”且“不重复”。前者用子集与池的分布距离刻画，后者用子集内部的平均核相似度刻画。把两者按权重 $\alpha$ 合成，得到 $\alpha$-MMD 目标
+\begin{equation}
+J_\alpha(T)=\big\|\mu_T-\alpha\,\mu_P\big\|_{\mathcal{H}}^2 ,
+\label{eq:ammd}
+\end{equation}
+其中 $\alpha\in(0,1]$ 缩放池均值：$\alpha$ 越接近 $1$，越强调子集均值与池均值重合的代表性；$\alpha$ 越小，代表项越弱、子集内部多样性相对占优。把式~\eqref{eq:ammd} 展开为核函数形式：
+\begin{equation}
+J_\alpha(T)=\underbrace{\frac{1}{m^2}\sum_{i,j\in T}k(x_i,x_j)}_{\text{子集内相似度}}
+-\underbrace{\frac{2\alpha}{mn}\sum_{i\in T}\sum_{j\in P}k(x_i,x_j)}_{\text{子集与池的交叉项}}
++\frac{\alpha^2}{n^2}\sum_{i,j\in P}k(x_i,x_j).
+\label{eq:expand}
+\end{equation}
+第三项与 $T$ 无关，可视为常数。记
+\begin{equation}
+\mu(x)=\frac{1}{n}\sum_{j\in P}k(x,x_j),\qquad
+F_T(x)=\frac{1}{|T|}\sum_{x_i\in T}k(x,x_i),
+\end{equation}
+则 $\mu(x)$ 衡量候选点在全池中的密度与典型性，$F_T(x)$ 衡量它与已选集合的冗余度，式~\eqref{eq:expand} 可写成
+\begin{equation}
+J_\alpha(T)=\frac{1}{m^2}\sum_{i,j\in T}k(x_i,x_j)-\frac{2\alpha}{m}\sum_{x_i\in T}\mu(x_i)+\text{const}.
+\end{equation}
+最小化 $J_\alpha$ 等价于“压低子集内部相似度、抬高所选点的平均典型性”这一对相互竞争的诉求，$\alpha$ 是两者的兑换率。
+
+直接求解式~\eqref{eq:ammd} 是组合优化问题，RDSS 采用修正的 Frank--Wolfe 贪心。设第 $p$ 步已选集合为 $T_p$，加入候选 $x$ 引起的目标增量为
+\begin{equation}
+\Delta(x)=\frac{2pF_{T_p}(x)+1}{m^2}-\frac{2\alpha}{m}\mu(x).
+\end{equation}
+乘以 $m^2/2$、再除以 $m$，得 $(p/m)F_{T_p}(x)-\alpha\mu(x)+1/(2m)$。在最后一步 $p=m$ 时 $p/m=1$，常数项在 $\arg\min$ 中可忽略，贪心规则化为
+\begin{equation}
+x_{p+1}=\arg\min_{x\in P\setminus T_p}\big[F_{T_p}(x)-\alpha\,\mu(x)\big].
+\label{eq:greedy}
+\end{equation}
+官方实现自第一步起即沿用式~\eqref{eq:greedy}，相当于对多样性项施加 $p/m$ 的线性折扣：早期更强调代表性，集合变大后逐步加强去冗余。工程上 $F$ 可用滑动平均增量维护，
+\begin{equation}
+F\leftarrow\Big(1-\frac{1}{p+1}\Big)F+\frac{1}{p+1}k(x_{p+1},\cdot),
+\end{equation}
+每步只需计算一行核值，因此不必构造 $n\times n$ 的核矩阵。本文把官方实现改写为分块矩阵--向量乘，在 $N=5000$ 子集上与官方脚本逐步比对，$m=40$ 的 40 步选择序列完全一致。
+
+代表性权重取官方默认值 $\alpha=1-1/\sqrt{m}$，两个预算下分别为 $0.9368$（$m=250$）与 $0.9684$（$m=1000$）。论文用 $\lambda$ 加权形式表述同一目标，换算关系为 $\lambda=(1-\alpha)/(\alpha m)$；本文直接按 $\alpha$ 实现，$\lambda$ 不参与选样规则，只影响有标注损失的权重。
+
+\subsection{三种选择器}
+
+\textbf{随机选择}按选择种子从池中无放回均匀抽样，复杂度 $O(m)$，全程不读取特征。它既是最低基线，也是本文的零假设：若某种选择器不能稳定超过随机，就说明“选哪些样本”在此设置下并不重要。
+
+\textbf{k-center} 采用最远优先贪心：先随机取一个种子点，随后每步选择到已选集合最小距离最大的点，
+\begin{equation}
+x_{p+1}=\arg\max_{x\in P\setminus T_p}\ \min_{x_i\in T_p}\|\varphi(x)-\varphi(x_i)\| .
+\end{equation}
+它只追求几何覆盖，不考虑局部密度与类别配比，复杂度 $O(mnd)$。它代表“纯多样性”这一端，可用来检验“只把点撒开是否足够”。
+
+\textbf{RDSS} 按式~\eqref{eq:greedy} 每步选 $F-\alpha\mu$ 最小的点，是前两者的折中：$\mu$ 项把点拉向稠密区域，$F$ 项把点推离已选集合。$\mu$ 需一次全池核和，按分块计算为 $O(n^2d)$ 时间、$O(n)$ 额外内存；贪心的 $m$ 步各需一行核值，计 $O(mnd)$。表~\ref{tab:selectors} 汇总三者的规则、复杂度与实测选择耗时（三个选择种子均值，$m=250$/$m=1000$）。
+
+\begin{table}[H]
+\centering
+\caption{三种选择器的规则、复杂度与实测选样耗时}
+\label{tab:selectors}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccc}
+\toprule
+方法 & 选择规则 & 时间复杂度 & 实测耗时（s）\\
+\midrule
+Random & 均匀无放回抽样 & $O(m)$ & $0.013$ / $0.015$ \\
+k-center & 最远优先贪心 & $O(mnd)$ & $13.25$ / $52.93$ \\
+RDSS & $\arg\min\,[F-\alpha\mu]$ & $O(n^2d+mnd)$ & $120.72$ / $276.17$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{FixMatch 训练配方}
+
+所有方法、所有预算共用同一份配方，运行时只有选中的索引不同。表~\ref{tab:recipe} 列出全部超参。总损失为
+\begin{equation}
+\mathcal{L}=\mathcal{L}_s+\lambda_u\mathcal{L}_u,\qquad
+\mathcal{L}_u=\mathbb{E}\big[\mathbf{1}(\max q\ge\tau)\cdot \mathrm{CE}\big(p(y\mid a_s(u)),\hat{q}\big)\big],
+\end{equation}
+其中 $q=p(y\mid a_w(u))$、$\hat{q}=\arg\max q$，$a_w$ 与 $a_s$ 分别为弱增强与强增强。
+
+\begin{table}[H]
+\centering
+\caption{FixMatch 训练配方（全部 32 组主矩阵运行一致）}
+\label{tab:recipe}
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.24\linewidth}>{\raggedright\arraybackslash}p{0.66\linewidth}}
+\toprule
+项 & 值 \\
+\midrule
+骨干 & SmallCNN(width$=64$)，3 个卷积阶段，1{,}148{,}874 参数 \\
+迭代数 & $262144$（$2^{18}$） \\
+批大小 & 有标注 $64$ 加无标注 $64$（$\mu=1$） \\
+优化器 & SGD，momentum $0.9$，Nesterov，weight decay $5\times10^{-4}$ \\
+学习率 & $0.03$，cosine 退火至 $0$，无 warmup \\
+伪标签阈值 $\tau$ & $0.95$ \\
+无监督损失权重 $\lambda_u$ & $1.0$ \\
+弱增强 & RandomCrop(32, padding=4)、RandomHorizontalFlip、Normalize \\
+强增强 & 弱增强加 RandAugment(2, 10) \\
+Cutout & 不使用 \\
+无标注池 & 完整训练集 $50000$（\texttt{unlabeled\_pool=full}） \\
+评估与选型 & 每 $1024$ 步评估一次，共 $256$ 个曲线点；报告最后一步模型，无 EMA、无模型选择 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+四个关键超参（$\tau$、$\mu$、学习率、步数）在全部 32 组运行的 \texttt{metrics.json} 中逐条比对，完全一致（\texttt{results/t6\_recipe.csv} 的同质性自检通过）。这一条是单变量对照的前提：既然配方只有一个取值，方法间的精度差就只能归因于划分。
