@@ -52,6 +52,10 @@
 
 \begin{document}
 
+% 封面由 build.py 拼为物理第 1 页，LaTeX 从 1 开始计数会让全文页码比物理页少 1；
+% 这里把标题页设为 2（标题页按模板不印页码），使正文页码与 PDF 阅读器页码一致。
+\setcounter{page}{2}
+
 \maketitle
 
 \input{sections/0_abstract}

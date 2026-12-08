@@ -18,7 +18,8 @@ def main():
     df["acc"] = df["test_accuracy"] * 100
 
     plt.rcParams.update({"font.size": 8, "axes.titlesize": 9, "legend.fontsize": 8})
-    fig, axes = plt.subplots(1, 3, figsize=(7.0, 2.4), sharex=True, sharey=True)
+    # 宽度固定为版心 5.5 in，插入时不缩放，图内 8 pt 即页面上的 8 pt
+    fig, axes = plt.subplots(1, 3, figsize=(5.3, 2.2), sharex=True, sharey=True)
 
     for ax, (key, label) in zip(axes, METHODS):
         for budget in BUDGETS:
@@ -52,7 +53,7 @@ def main():
         )
         ax.grid(True, alpha=0.25, lw=0.5)
 
-    axes[0].set_ylabel("Test accuracy (%)")
+    axes[0].set_ylabel("Accuracy (%)")
     axes[0].set_ylim(0, 100)
     axes[0].legend(frameon=False, loc="lower right")
     fig.tight_layout(pad=0.4)

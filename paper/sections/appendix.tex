@@ -32,7 +32,7 @@ D-14 & 无标注 batch 倍数 & FixMatch 默认 $\mu=7$ & $\mu=1$ & 绝对精度
 
 \section{逐类召回与混淆结构}
 
-表~\ref{tab:perclass} 给出三组误差分析运行的逐类召回，表~\ref{tab:confusion} 给出每组按行归一化后最大的六个非对角混淆方向。三组均为 $m=250$、选择种子 0、训练种子 0，各一次运行，只作方向性参考。
+表~\ref{tab:perclass} 给出三组误差分析运行的逐类召回，表~\ref{tab:confusion} 给出每组按行归一化后最大的六个非对角混淆方向，图~\ref{fig:confusion} 是同一批运行的行归一化混淆矩阵。三组均为 $m=250$、选择种子 0、训练种子 0，各一次运行，只作方向性参考。
 
 \begin{table}[H]
 \centering
@@ -79,6 +79,13 @@ cat$\to$deer $4.5$ & bird$\to$airplane $6.5$ & airplane$\to$ship $4.7$ \\
 \end{tabular}
 \end{table}
 
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/f5_confusion.pdf}
+\caption{$m=250$、选择种子 0、训练种子 0 的混淆矩阵（按行归一化），从左到右为 random、k-center、RDSS。行为真值、列为预测，对角标注该类正确率。单次运行，仅作方向性参考。}
+\label{fig:confusion}
+\end{figure}
+
 \section{$\alpha$ 消融的选择端指标}
 
 表~\ref{tab:alpha_select} 给出 $m=250$ 上默认 $\alpha$ 与两个端点的选择端指标（锚点 \texttt{a5e22cd}，单次选样）。$\alpha=0$ 的 TV、失衡比与池覆盖三项都是最差，与它在训练端 $-6.10$ 的跌幅同向；$\alpha=1$ 的指标反而最好，训练端却仍低于默认，说明选择端指标不能直接预测精度。
@@ -103,8 +110,9 @@ $1$ & $0.0400$ & $1.48$ & $0.4784$ & $0.4588$ & 21 / 31 \\
 
 主矩阵与 $\alpha$ 消融分别在不同代码锚点上完成：主矩阵与 RDSS 的补充训练种子为 \texttt{b0f4417}，$\alpha$ 消融为 \texttt{a5e22cd}，误差分析为 \texttt{1bbe065}。复现时按下面的顺序执行，产物路径与正文表格一一对应。
 
+{\small
 \begin{verbatim}
-# 1) 选样：随机 / k-center / RDSS（预算与种子见 configs/*.yaml）
+# 1) 选样：随机 / k-center / RDSS
 python -m rdss.cli select --config configs/random_m250.yaml
 python -m rdss.cli select --config configs/kcenter_m250.yaml
 python -m rdss.cli select --config configs/rdss_m250.yaml
@@ -112,19 +120,20 @@ python -m rdss.cli select --config configs/rdss_m250.yaml
 # 2) 训练：同一配方，只有索引不同
 python -m rdss.cli train --config configs/rdss_m250.yaml
 
-# 3) 汇总主表 T1 与效率表 T3
-python scripts/summarize.py          # results/summary.{csv,md}
-python scripts/efficiency_table.py   # results/t3_efficiency.{csv,md}
+# 3) 主表 T1 与效率表 T3
+python scripts/summarize.py
+python scripts/efficiency_table.py
 
-# 4) 选择端诊断（T2）
-python scripts/analyze_selection.py  # results/selection_analysis_m{250,1000}.{md,json}
+# 4) 选择端诊断 T2
+python scripts/analyze_selection.py
 
-# 5) 配方追溯表（T6）
-python scripts/recipe_table.py       # results/t6_recipe.{csv,md}
+# 5) 配方追溯表 T6
+python scripts/recipe_table.py
 
 # 6) 图表原料与作图
-python scripts/export_figure_data.py # F1/F4/F5 -> results/figures/data/*.csv
-python scripts/plot_f1.py            # 其余 plot_f2/f4/f5/f6、plot_pipeline 同理
+python scripts/export_figure_data.py
+python scripts/plot_f1.py
 \end{verbatim}
+}
 
 正文表~\ref{tab:main}、表~\ref{tab:delta} 来自 \texttt{results/summary.csv}；表~\ref{tab:selection} 来自 \texttt{results/selection\_analysis\_m\{250,1000\}.md}；表~\ref{tab:alpha} 来自 $\alpha$ 消融的 \texttt{metrics.json} 与同种子默认组；表~\ref{tab:efficiency} 来自 \texttt{results/t3\_efficiency.csv}；表~\ref{tab:bias} 来自 \texttt{results/kernel\_bias.json}；逐类召回与混淆矩阵来自 \texttt{results/runs\_err/*\_err/metrics.json} 的 \texttt{final\_eval} 字段。所有图由仓库内脚本生成，未使用截图或手工绘制。
