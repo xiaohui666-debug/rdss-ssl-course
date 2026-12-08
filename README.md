@@ -29,6 +29,7 @@
 │   └── rdss_m1000.yaml
 ├── data/README.md                # 数据卡，原始数据不入库
 ├── assets/cover.pdf              # 课程封面（论文排版用，逐字节原样，见 assets/README.md）
+├── requirements-lock.txt         # 训练环境的 pip freeze 快照（67 个包，见 docs/env.md）
 ├── docs/experiments.md           # 实验记录
 ├── docs/env.md                   # 容器环境与依赖版本
 ├── docs/course_deviations.md     # 与官方/指导书的偏离记录

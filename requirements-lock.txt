@@ -1,0 +1,102 @@
+# 运行环境锁定清单（生成于训练容器，2026-12-08）
+#
+# 用途：记录产出全部报告数字（results/runs*、results/runs_err）的那套环境。
+# 生成方式：ssh 到训练容器后执行
+#     /data/miniconda3/envs/rdss/bin/pip freeze
+# 内容为原样输出，除本段注释外未做任何改动。
+#
+# ── 容器与硬件 ────────────────────────────────────────────────
+#   主机        172.26.14.81:31741（校园网内，root）
+#   Python      3.10.22（conda 环境 /data/miniconda3/envs/rdss）
+#   pip         26.2.2
+#   GPU         1 × NVIDIA GeForce RTX 3090（24 GB），驱动 580.105.08
+#   CUDA 运行时 13.0，cuDNN 9.24.0（torch.backends.cudnn.version() = 92400）
+#   CPU         4 核（cgroup 配额 400000/100000；nproc 因 HAMI 报 48，不可信）；
+#               内存 24 GB。详见 docs/env.md
+#   PyTorch     torch 2.14.1+cu130（wheel 自带 nvidia-* CUDA 库，故下方 cuda-toolkit
+#               等条目是 torch 的依赖，不是单独装的 CUDA）
+#
+# ── 复现步骤 ─────────────────────────────────────────────────
+#   1) conda create -n rdss python=3.10 && conda activate rdss
+#   2) pip install -r requirements-lock.txt
+#      · 文件末行是本仓库自身（editable 安装），原样安装会去 ghproxy 镜像拉指定提交；
+#        若用本地克隆，直接改成：pip install -e .
+#   3) 数据与特征：CIFAR-10 由 torchvision 自动下载；CLIP ViT-B/32 特征由
+#      transformers 加载，产物为 data/features/cifar10_clip_vit_b32_l2.npy（50000×768）
+#   4) 训练 32 组主矩阵 + 13 组 α 消融 + 3 组误差分析，命令见 scripts/ 与 README
+#
+# ── 说明 ─────────────────────────────────────────────────────
+#   · 环境里没有 scipy / scikit-learn：选择端指标（TV、失衡比、覆盖度）与统计量
+#     全部用 numpy + 标准库 statistics 计算，不依赖其它科学计算包。
+#   · ruff / pytest / pytest-cov 是开发与 CI 工具，不参与训练。
+#   · 版本锁定只保证依赖一致，不保证跨 GPU/驱动组合的逐位一致（浮点非确定性）；
+#     报告只比相对趋势，不比绝对精度。
+#
+# ── pip freeze 原始输出 ──────────────────────────────────────
+annotated-doc==0.0.6
+annotated-types==0.8.0
+anyio==4.16.0
+click==8.5.1
+coverage==7.16.2
+cuda-bindings==13.4.4
+cuda-pathfinder==1.8.3
+cuda-toolkit==13.0.3.0
+exceptiongroup==1.3.2
+filelock==4.1.0
+fsspec==2026.9.0
+h11==0.16.0
+hf-xet==1.8.0
+httpcore2==2.14.0
+httpx2==2.14.0
+huggingface_hub==2.5.0
+idna==3.20
+iniconfig==2.3.1
+Jinja2==3.1.6
+markdown-it-py==4.3.0
+MarkupSafe==3.0.4
+mdurl==0.1.2
+mpmath==1.3.0
+networkx==3.4.2
+numpy==2.2.6
+nvidia-cublas==13.1.1.3
+nvidia-cuda-cupti==13.0.85
+nvidia-cuda-nvrtc==13.0.88
+nvidia-cuda-runtime==13.0.96
+nvidia-cudnn-cu13==9.24.0.43
+nvidia-cufft==12.0.0.61
+nvidia-cufile==1.15.1.6
+nvidia-curand==10.4.0.35
+nvidia-cusolver==12.0.4.66
+nvidia-cusparse==12.6.3.3
+nvidia-cusparselt-cu13==0.8.1
+nvidia-nccl-cu13==2.30.7
+nvidia-nvjitlink==13.5.37
+nvidia-nvshmem-cu13==3.4.5
+nvidia-nvtx==13.0.85
+packaging==26.3
+pillow==12.3.0
+pluggy==1.7.0
+pydantic==2.14.4
+pydantic_core==2.50.5
+Pygments==2.21.0
+pytest==9.2.0
+pytest-cov==7.1.0
+PyYAML==6.0.4
+-e git+https://ghproxy.net/https://github.com/xiaohui666-debug/rdss-ssl-course.git@b0f441773455baed3e43bb28bb94eac473ba7337#egg=rdss_ssl_course
+regex==2026.9.29
+rich==15.0.0
+ruff==0.17.6
+safetensors==0.8.0
+shellingham==1.5.4
+sympy==1.14.0
+tokenizers==0.23.3
+tomli==2.5.0
+torch==2.14.1
+torchvision==0.29.2
+tqdm==4.70.1
+transformers==5.20.2
+triton==3.8.0
+truststore==0.10.5
+typer==0.29.1
+typing-inspection==0.4.5
+typing_extensions==4.16.0

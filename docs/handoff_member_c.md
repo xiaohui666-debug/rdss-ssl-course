@@ -170,8 +170,10 @@ CIFAR-10 无标注池 (50000) → CLIP ViT-B/32 特征 (50000×768, L2 归一化
 ## ⑧ 提交清单（指导书 §9.5）
 
 - [ ] PDF 文件名：`区颖欣202425330217-黄逸云202425330210-邓晓慧202425330207.pdf`
-- [ ] 环境锁定文件：容器里 `pip freeze > requirements-lock.txt`（现在只有 `pyproject.toml`，
-      未 pin 版本）
+- [x] 环境锁定文件：`requirements-lock.txt`（仓库根目录，已入库）。容器 `pip freeze`
+      原样输出 + 头部记录了 Python 3.10.22、torch 2.14.1+cu130、CUDA 13.0、cuDNN 9.24、
+      RTX 3090 24 GB、驱动 580.105.08，以及复现步骤；末行是本仓库自身的 editable 安装，
+      用本地克隆时换成 `pip install -e .`
 - [ ] 答辩幻灯片（未做）
 - [ ] 图表脚本已入库，**不接受只贴截图**（规范 §5.4）
 - [ ] 第 1 页必须是课程封面（`assets/cover.pdf`），A4 版面

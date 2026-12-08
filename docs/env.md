@@ -30,6 +30,9 @@
 
 安装方式：`pip install -e ".[dev,train]"`，pip 源使用阿里云镜像。
 
+完整依赖清单见仓库根目录 **`requirements-lock.txt`**：那是 2026-12-08 在训练容器上
+`pip freeze` 的原样输出（全部 67 个包 + 版本），并记录了复现步骤；上表只列关键包。
+
 > 偏离说明：系统 CUDA 为 12.8，实际安装的 torch 为 cu130（CUDA 13 运行时）。
 > 驱动版本 580.105.08 满足 CUDA 13 的要求，已实测卷积前向/反向、`Resize` 与
 > 特征抽取全部正常。该偏离需同步记录到 `docs/course_deviations.md`。
