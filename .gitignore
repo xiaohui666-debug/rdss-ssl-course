@@ -37,3 +37,15 @@ clip-vit-base-patch32/
 .ipynb_checkpoints/
 .DS_Store
 Thumbs.db
+
+# LaTeX build artifacts
+paper/main_body.pdf
+paper/*.aux
+paper/*.log
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex.gz
+paper/*.out
+
+# 本地临时文件（渲染图、一次性脚本）
+.local/

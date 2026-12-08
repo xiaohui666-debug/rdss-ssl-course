@@ -62,6 +62,16 @@ def build_parser() -> argparse.ArgumentParser:
         "--train-seed", type=int, default=None, help="训练种子，缺省取配置中的值"
     )
     train.add_argument("--device", default="cuda")
+    train.add_argument(
+        "--save-model",
+        action="store_true",
+        help="训练结束后保存 state_dict 到 run 目录的 model.pt（默认不保存）",
+    )
+    train.add_argument(
+        "--detailed-eval",
+        action="store_true",
+        help="最终评估额外输出混淆矩阵与每类召回率（默认只输出 acc / macro F1）",
+    )
 
     return parser
 
@@ -76,7 +86,10 @@ def _add_common(parser: argparse.ArgumentParser) -> None:
 def _indices_path(config: ExperimentConfig, seed: int) -> Path:
     method = config.selection.method
     budget = config.selection.budget
-    return config.indices_dir / f"{method}_m{budget}_seed{seed}.json"
+    # α 消融的索引必须与默认 α 分开存放，否则同名文件会被覆盖。
+    alpha = config.selection.alpha
+    suffix = "" if alpha is None else f"_a{alpha:g}".replace(".", "p")
+    return config.indices_dir / f"{method}_m{budget}_seed{seed}{suffix}.json"
 
 
 def _download(config: ExperimentConfig) -> None:
@@ -138,8 +151,12 @@ def _select(config: ExperimentConfig, seed: int) -> None:
         features = l2_normalize(raw)
 
     started = time.perf_counter()
+    effective_alpha: float | None = None
     if method == "rdss":
-        indices = select_rdss(features, budget=budget)
+        effective_alpha = config.selection.alpha
+        if effective_alpha is None:
+            effective_alpha = 1.0 - 1.0 / np.sqrt(budget)
+        indices = select_rdss(features, budget=budget, alpha=effective_alpha)
     elif method in {"random", "kcenter"}:
         selector = select_random if method == "random" else select_kcenter
         indices = selector(features, budget=budget, seed=seed)
@@ -162,7 +179,8 @@ def _select(config: ExperimentConfig, seed: int) -> None:
         extra.update(
             {
                 "gamma": 0.5,
-                "alpha": round(1.0 - 1.0 / np.sqrt(budget), 6),
+                "alpha": round(float(effective_alpha), 6),
+                "alpha_is_default": config.selection.alpha is None,
                 "block_size": 2048,
             }
         )
@@ -173,8 +191,17 @@ def _select(config: ExperimentConfig, seed: int) -> None:
     print(f"{method} budget={budget} seed={seed} -> {output} ({indices.size} 条)")
 
 
+def _run_dir(config: ExperimentConfig, seed_select: int, seed_train: int) -> Path:
+    return Path("results/runs") / f"{config.name}_sel{seed_select}_trn{seed_train}"
+
+
 def _train(
-    config: ExperimentConfig, seed_select: int, seed_train: int, device: str
+    config: ExperimentConfig,
+    seed_select: int,
+    seed_train: int,
+    device: str,
+    save_model: bool = False,
+    detailed_eval: bool = False,
 ) -> None:
     from rdss.fixmatch import run_fixmatch
 
@@ -188,6 +215,10 @@ def _train(
     images, labels, test_images, test_labels = load_cifar10(config.data_root)
     unlabeled = _unlabeled_pool(labels.size, labeled, config.train.unlabeled_pool)
 
+    model_path = None
+    if save_model:
+        model_path = _run_dir(config, seed_select, seed_train) / "model.pt"
+
     started = time.time()
     metrics = run_fixmatch(
         images=images,
@@ -200,6 +231,8 @@ def _train(
         seed=seed_train,
         device_name=device,
         num_classes=config.num_classes,
+        save_model_path=model_path,
+        detailed_eval=detailed_eval,
     )
     metrics["selection_seconds"] = selection_seconds
     metrics["train_seconds"] = round(time.time() - started, 1)
@@ -230,7 +263,7 @@ def _write_run(
     seed_train: int,
     metrics: dict[str, Any],
 ) -> None:
-    run_dir = Path("results/runs") / f"{config.name}_sel{seed_select}_trn{seed_train}"
+    run_dir = _run_dir(config, seed_select, seed_train)
     run_dir.mkdir(parents=True, exist_ok=True)
     payload = {
         "experiment": config.name,
@@ -284,7 +317,14 @@ def main(argv: list[str] | None = None) -> int:
         _select(config, seed)
     elif args.command == "train":
         train_seed = config.seed_train if args.train_seed is None else args.train_seed
-        _train(config, seed, train_seed, args.device)
+        _train(
+            config,
+            seed,
+            train_seed,
+            args.device,
+            save_model=args.save_model,
+            detailed_eval=args.detailed_eval,
+        )
     return 0
 
 

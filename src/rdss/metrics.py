@@ -30,6 +30,36 @@ def macro_f1(
     return float(np.mean(scores))
 
 
+def confusion_matrix(
+    labels: NDArray[np.int64], predictions: NDArray[np.int64], num_classes: int
+) -> list[list[int]]:
+    """混淆矩阵，行是真实类别、列是预测类别。"""
+    labels, predictions = _check_pair(labels, predictions)
+    if labels.min() < 0 or predictions.min() < 0:
+        raise ValueError("labels and predictions must be non-negative")
+    if labels.max() >= num_classes or predictions.max() >= num_classes:
+        raise ValueError("labels and predictions must be smaller than num_classes")
+    flat = np.bincount(
+        labels * num_classes + predictions, minlength=num_classes * num_classes
+    )
+    return flat.reshape(num_classes, num_classes).astype(int).tolist()
+
+
+def per_class_recall(
+    labels: NDArray[np.int64], predictions: NDArray[np.int64], num_classes: int
+) -> list[float | None]:
+    """每类召回率；该类在标签中完全缺席时返回 ``None``（不是 0）。"""
+    labels, predictions = _check_pair(labels, predictions)
+    recalls: list[float | None] = []
+    for label in range(num_classes):
+        mask = labels == label
+        support = int(mask.sum())
+        recalls.append(
+            None if support == 0 else float((predictions[mask] == label).mean())
+        )
+    return recalls
+
+
 def _check_pair(
     labels: NDArray[np.int64], predictions: NDArray[np.int64]
 ) -> tuple[NDArray[np.int64], NDArray[np.int64]]:

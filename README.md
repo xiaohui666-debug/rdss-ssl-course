@@ -28,6 +28,7 @@
 │   ├── kcenter_m1000.yaml
 │   └── rdss_m1000.yaml
 ├── data/README.md                # 数据卡，原始数据不入库
+├── assets/cover.pdf              # 课程封面（论文排版用，逐字节原样，见 assets/README.md）
 ├── docs/experiments.md           # 实验记录
 ├── docs/env.md                   # 容器环境与依赖版本
 ├── docs/course_deviations.md     # 与官方/指导书的偏离记录
@@ -179,7 +180,8 @@ CI 在每次 push 到 `main` 和每个 PR 上执行 `ruff check`、`ruff format 
 - 特征抽取与官方一致：CLIP ViT-B/32 `pooler_output`，`Resize(224)` + `ToTensor()`；
   唯一偏离是选样前统一做 L2 归一化（见 `docs/course_deviations.md` D-02），
   避免高斯核下溢，并让三种方法处于同一几何。
-- 主干为课程规模的小型 CNN，训练步数按 `train.steps` 缩减（默认 32768），不宣称复现论文的绝对数值。
+- 主干为课程规模的小型 CNN（1.15M 参数，无残差），训练步数取 `train.steps=262144`（即 $2^{18}$，
+  见 `configs/fixmatch_base.yaml`），不宣称复现论文的绝对数值。
 - 每个有标注 batch 只配一个无标注 batch（论文为 `mu=7`）。
 - 仅评估 CIFAR-10 与两种标签预算，结论不外推到其他数据集。
 - 选样方法的随机性与训练随机性分别记录，但外层种子数受算力限制。

@@ -1,0 +1,11 @@
+{
+  "features": "cifar10_clip_vit_b32_l2.npy",
+  "n_samples": 50000,
+  "dim": 768,
+  "explained_variance_ratio": [
+    0.129484,
+    0.069492
+  ],
+  "method": "PCA via covariance eigendecomposition (numpy only), sign fixed",
+  "labels": "cifar10_train_labels.npy"
+}
