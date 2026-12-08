@@ -1,0 +1,48 @@
+{
+  "random_m250": {
+    "method": "random",
+    "budget": 250,
+    "seed": 0,
+    "n": 250,
+    "mu_mean": 0.7691178381134653,
+    "mu_p10": 0.7350078136823177,
+    "gamma": 0.5,
+    "alpha": null
+  },
+  "rdss_m250": {
+    "method": "rdss",
+    "budget": 250,
+    "seed": 0,
+    "n": 250,
+    "mu_mean": 0.7531343683388996,
+    "mu_p10": 0.6881591814243794,
+    "gamma": 0.5,
+    "alpha": 0.936754
+  },
+  "overlap_m250": 0,
+  "random_m1000": {
+    "method": "random",
+    "budget": 1000,
+    "seed": 0,
+    "n": 1000,
+    "mu_mean": 0.7702024862061978,
+    "mu_p10": 0.7359349125134945,
+    "gamma": 0.5,
+    "alpha": null
+  },
+  "rdss_m1000": {
+    "method": "rdss",
+    "budget": 1000,
+    "seed": 0,
+    "n": 1000,
+    "mu_mean": 0.7617361202629017,
+    "mu_p10": 0.7033980387785435,
+    "gamma": 0.5,
+    "alpha": 0.968377
+  },
+  "overlap_m1000": 13,
+  "bias_pct": {
+    "m250": -2.08,
+    "m1000": -1.1
+  }
+}
