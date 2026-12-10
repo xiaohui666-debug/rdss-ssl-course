@@ -48,13 +48,18 @@ def main():
             ax = axes[row][col]
             for label in range(10):
                 part = background[background["label"] == label]
+                rgb = class_cmap(label)[:3]
+                # 不用 alpha：带透明通道的位图压缩率差，改为向白色混合出浅色，体积小得多
+                light = tuple(0.55 * c + 0.45 for c in rgb)
                 ax.scatter(
                     part["pc1"],
                     part["pc2"],
                     s=1.2,
-                    color=class_cmap(label),
-                    alpha=0.75,
+                    color=light,
                     linewidths=0,
+                    # 底图九万个点若全部走矢量，PDF 会涨到 2 MB 以上；此处栅格化，
+                    # 选中的样本点仍保持矢量，文字与线条不受影响
+                    rasterized=True,
                 )
             mask = (
                 (selected["method"] == method)
@@ -70,6 +75,7 @@ def main():
                 edgecolor="white",
                 linewidths=0.3,
                 zorder=3,
+                rasterized=True,
             )
             # 六个面板用方形框；坐标范围取 1–99 分位，避免极少数离群点把点云压成一条窄带
             ax.set_xlim(*np.percentile(coords["pc1"], [1, 99]))
@@ -110,7 +116,7 @@ def main():
 
     OUT.mkdir(parents=True, exist_ok=True)
     for ext in ("pdf", "png"):
-        fig.savefig(OUT / f"f3_projection.{ext}", dpi=300, bbox_inches="tight")
+        fig.savefig(OUT / f"f3_projection.{ext}", dpi=200, bbox_inches="tight")
     print(f"saved {OUT / 'f3_projection.pdf'}")
 
 
