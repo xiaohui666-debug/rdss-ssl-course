@@ -3,6 +3,8 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
+from plot_style import RED, apply
+
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "paper" / "figures"
 
@@ -11,12 +13,12 @@ BOX_HEIGHT = 11
 BOX_BOTTOM = 9
 CENTERS = [9, 29.5, 50, 70.5, 91]
 NEUTRAL = {"face": "#F7F7F7", "edge": "#8C8C8C"}
-ACCENT = {"face": "#FDE8D7", "edge": "#DD8452"}
+ACCENT = {"face": "#F6DDD8", "edge": RED}
 
 STAGES = [
     ("Pool", ["CIFAR-10", "50k images"], False),
     ("CLIP", ["ViT-B/32", "768-d, L2"], False),
-    ("Select", ["s = c - αμ", "m=250/1k"], True),
+    ("Select", ["s = c − αμ", "m=250/1k"], True),
     ("FixMatch", ["SmallCNN", "2^18 steps"], False),
     ("Evaluate", ["CIFAR-10", "test set"], False),
 ]
@@ -55,8 +57,8 @@ def add_box(ax, center, title, lines, accent):
 
 
 def main():
-    # 宽度固定为版心 5.5 in，插入时不缩放，图内 8 pt 即页面上的 8 pt
-    plt.rcParams.update({"font.size": 8})
+    apply()
+    # 宽度固定为版心宽度，插入时不缩放，图内 8 pt 即页面上的 8 pt
     fig, ax = plt.subplots(figsize=(5.5, 2.3))
     ax.set_xlim(0, 100)
     ax.set_ylim(0, 30)
@@ -90,7 +92,7 @@ def main():
     ax.text(
         50,
         3.8,
-        "λ = (1−α)/(αm) only reweights the labeled loss.",
+        "λ = (1−α)/(αm) rewrites the MMD + λS objective as α-MMD.",
         ha="center",
         va="center",
         fontsize=8,
