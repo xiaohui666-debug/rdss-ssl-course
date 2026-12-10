@@ -44,6 +44,10 @@ exclude = ["*.md", "**/*.md"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
 
+[tool.ruff.lint.isort]
+# scripts/ 下的绘图脚本共用 plot_style.py，按本项目内部模块排序而非第三方
+known-first-party = ["rdss", "plot_style"]
+
 [tool.pytest.ini_options]
 addopts = "-ra --strict-markers --strict-config"
 testpaths = ["tests"]

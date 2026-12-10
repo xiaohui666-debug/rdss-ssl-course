@@ -3,6 +3,8 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import pandas as pd
 
+from plot_style import apply, panel_title
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "results" / "figures" / "data" / "f5_confusion.csv"
 OUT = ROOT / "paper" / "figures"
@@ -27,13 +29,13 @@ ORDER = [
 
 
 def main():
+    apply()
     df = pd.read_csv(DATA)
-    # 宽度固定为版心 5.5 in，插入时不缩放，图内 8 pt 即页面上的 8 pt
-    plt.rcParams.update({"font.size": 8})
+    # 宽度固定为版心宽度，插入时不缩放，图内 8 pt 即页面上的 8 pt
     fig, axes = plt.subplots(1, 3, figsize=(5.3, 3.0), constrained_layout=True)
 
     im = None
-    for ax, (experiment, label) in zip(axes, ORDER):
+    for index, (ax, (experiment, label)) in enumerate(zip(axes, ORDER)):
         sub = df[df["experiment"] == experiment]
         matrix = (
             sub.pivot(index="true_class", columns="pred_class", values="count")
@@ -43,8 +45,9 @@ def main():
         )
         normalized = matrix / matrix.sum(axis=1, keepdims=True)
 
-        im = ax.imshow(normalized, cmap="Blues", vmin=0, vmax=1)
-        ax.set_title(label)
+        # 与原论文一致：只用红、灰两族颜色，红色表示“本文方法/被选中”的语义
+        im = ax.imshow(normalized, cmap="Reds", vmin=0, vmax=1)
+        ax.set_title(panel_title(index, label))
         ax.set_xticks(range(10))
         ax.set_xticklabels(CLASSES, rotation=90, ha="center", fontsize=8)
         ax.set_yticks(range(10))
@@ -64,7 +67,7 @@ def main():
                 ha="center",
                 va="center",
                 fontsize=8,
-                color="white" if value > 0.6 else "black",
+                color="white" if value > 0.55 else "black",
             )
 
     fig.colorbar(im, ax=axes, shrink=0.85, pad=0.02, label="Row-normalized")
