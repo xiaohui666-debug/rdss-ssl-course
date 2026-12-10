@@ -86,6 +86,19 @@ cat$\to$deer $4.5$ & bird$\to$airplane $6.5$ & airplane$\to$ship $4.7$ \\
 \label{fig:confusion}
 \end{figure}
 
+\section{选择集在特征空间中的分布}
+
+正文表~\ref{tab:selection} 的选择端指标都是标量，图~\ref{fig:projection} 给出同一批选择的二维形态：把 CLIP 特征做主成分分解（PC1 解释 $12.9\%$、PC2 解释 $6.9\%$），底图是按类别着色的池样本，黑点为被选样本。上排为 $m=250$、下排为 $m=1000$，三列依次是 Random、k-center、RDSS，均为选择种子 0。
+
+从视觉上能读出的只有方向性差别：$m=250$ 时 k-center 的点更集中在若干簇内、对整片区域的覆盖更差，与表~\ref{tab:selection} 里它最大的 TV（$0.1027$）与失衡比（$2.43$）一致；RDSS 的点铺得更均匀。$m=1000$ 时三列已经难以用肉眼区分，这与它在这一预算下选择端指标接近随机、训练端也未见增益相互印证。由于两轴合计只解释 $19.8\%$ 的方差，这张图不承载定量结论，只作定性佐证。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/f3_projection.pdf}
+\caption{被选样本在 CLIP 特征 PCA 平面上的分布。底图为 $15000$ 个随机池样本、按类别着色，黑点为被选样本；上排 $m=250$、下排 $m=1000$，从左到右为 Random、k-center、RDSS（选择种子 0）。两轴各自按数据范围缩放（非等比），合计解释 $19.8\%$ 方差，仅作定性观察。}
+\label{fig:projection}
+\end{figure}
+
 \section{$\alpha$ 消融的选择端指标}
 
 表~\ref{tab:alpha_select} 给出 $m=250$ 上默认 $\alpha$ 与两个端点的选择端指标（锚点 \texttt{a5e22cd}，单次选样）。$\alpha=0$ 的 TV、失衡比与池覆盖三项都是最差，与它在训练端 $-6.10$ 的跌幅同向；$\alpha=1$ 的指标反而最好，训练端却仍低于默认，说明选择端指标不能直接预测精度。
