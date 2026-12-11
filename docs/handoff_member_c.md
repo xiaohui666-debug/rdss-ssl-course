@@ -138,6 +138,16 @@ RDSS 这一行 sd = 0 **是构造结果**（sel1/sel2 复制 sel0 的索引）�
 | **F5** 混淆矩阵 | `f5_confusion.csv`（`experiment, seed_select, seed_train, true_class, pred_class, count`，长表 3 组 × 10×10） | **先按行归一化**（每行除以该行总和）再画 10×10 热图，行 = 真值、列 = 预测，对角标数值；三组并排（random / kcenter / rdss）。重点对 cat↔dog、horse→cat、bird→deer | 附录 |
 | **F6** 效率 | `results/t3_efficiency.csv` | 选样耗时（对数 y 轴）vs 预算，3 方法分组；或画“选样耗时 / 精度增益”双轴。**只用 T3 口径**（120.72 / 276.17 s） | 正文 §5.5 |
 
+指导书「图表」一栏还点名要求三件：性能—标签预算曲线（F2）、**特征可视化 α 敏感性**、**重复/离群样本分析**。后两件由下面的图补齐，与前六张共用同一套视觉规范：
+
+| 图 | 数据 | 画法 | 位置 |
+| --- | --- | --- | --- |
+| **F3** 投影面板 | `f3_pca_coords.csv` + `f3_pca_selected.csv` | 2×3 无坐标轴面板，底图按类别着色的池样本，黑心白边点为被选样本；行 = 预算、列 = 方法。复刻原论文 Fig. 3 的面板形式 | 附录 |
+| **F8** α 敏感性 | `f3_pca_coords.csv` + `results/indices/rdss_m{250,1000}_seed0[_a0|_a1].json` | 同上，列换成 α=0 / 官方默认 / α=1 | 附录 |
+| **F9** 重复/离群 | `results/selection_analysis_m{250,1000}.json` | 两面板柱状：(a) 选中集最近邻距离（越大越不拥挤）、(b) 池覆盖距离（越小越好）。**必须用 768 维指标**，二维投影下 k-center 并非最分散，与表 8 反向 | 附录 |
+
+三张图都由 `scripts/plot_f3_projection.py` 一次产出。
+
 ## ⑥ 缺一张方法结构图（指导书 §9.4 明写要“结构图”）
 
 建议放第 3 节开头，`label{fig:pipeline}`，横向流程：

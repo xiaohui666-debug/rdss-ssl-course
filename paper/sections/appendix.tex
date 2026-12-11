@@ -119,6 +119,30 @@ $1$ & $0.0400$ & $1.48$ & $0.4784$ & $0.4588$ & 21 / 31 \\
 \end{tabular}
 \end{table}
 
+\section{特征可视化：$\alpha$ 敏感性}
+
+图~\ref{fig:alpha_projection} 把两档预算下 $\alpha$ 取 $0$、官方默认与 $1$ 的选样结果画在同一平面上。$\alpha=0$ 只保留多样性项，样本被推到类簇外缘与簇间空白区，与表~\ref{tab:alpha_select} 里它最差的 TV（$0.168$）和失衡比（$3.31$）同向；$\alpha=1$ 只保留代表性项，样本明显向最大的几个簇收缩，类别均衡被牺牲；默认值落在两者之间。这与训练端 $-6.10$ 的跌幅方向一致，但两轴只解释 $19.8\%$ 的方差，仍只作定性观察。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/f8_alpha_projection.pdf}
+\caption{特征可视化：$\alpha$ 敏感性。上排 $m=250$、下排 $m=1000$，从左到右为 $\alpha=0$、官方默认（$0.9368$ 与 $0.9684$）与 $\alpha=1$；底图为 $15000$ 个池样本按类别着色，黑点为被选样本（选择种子 0）。两轴各自按数据范围缩放（非等比），合计解释 $19.8\%$ 方差。}
+\label{fig:alpha_projection}
+\end{figure}
+
+\section{重复与离群样本分析}
+
+表~\ref{tab:selection} 已给出选中集的最近邻距离与池覆盖，图~\ref{fig:dupoutlier} 把它们并排画出。三组选择都没有选到完全重复的特征副本（768 维向量完全相同的计数为 $0$），差别在拥挤程度：$m=250$ 时 k-center 的选中集最近邻距离为 $0.693$，是随机（$0.469$）的 $1.48$ 倍，说明它选出的点彼此最分散；RDSS 为 $0.509$，介于两者之间。
+
+但“分散”没有换来覆盖：k-center 的池覆盖距离同时最大（$0.573$ 对随机 $0.462$），即池里仍有大量样本离任何被选点都很远。这正是“只追求多样性会选到类簇外缘极端点”的表现，与正文第~\ref{sec:selection}~节判它“双输”一致。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/f9_duplicate_outlier.pdf}
+\caption{重复与离群样本分析。(a) 选中集内部最近邻距离的中位数，越大表示选出的点彼此越不拥挤；(b) 池样本到最近被选样本距离的中位数，越小表示覆盖越好。数值取自 768 维 L2 归一化 CLIP 特征上的选择端分析，按选择种子取均值（$n=3$）；三组选择均未出现完全重复的特征副本。}
+\label{fig:dupoutlier}
+\end{figure}
+
 \section{复现命令与产物对应}
 
 主矩阵与 $\alpha$ 消融分别在不同代码锚点上完成：主矩阵与 RDSS 的补充训练种子为 \texttt{b0f4417}，$\alpha$ 消融为 \texttt{a5e22cd}，误差分析为 \texttt{1bbe065}。复现时按下面的顺序执行，产物路径与正文表格一一对应。
@@ -145,7 +169,13 @@ python scripts/recipe_table.py
 
 # 6) 图表原料与作图
 python scripts/export_figure_data.py
+python scripts/plot_pipeline.py
 python scripts/plot_f1.py
+python scripts/plot_f2.py
+python scripts/plot_f4.py
+python scripts/plot_f5.py
+python scripts/plot_f6.py
+python scripts/plot_f3_projection.py   # 图 7、图 8、图 9
 \end{verbatim}
 }
 

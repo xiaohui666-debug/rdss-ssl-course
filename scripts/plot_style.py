@@ -10,6 +10,8 @@
 尺寸约定：图宽固定为版心宽度（单栏 5.5 in，实测导出 5.3–5.5 in），插入时不缩放，
 因此 rcParams 里的 8 pt 就是页面上的 8 pt。脚本按附录 D 的方式从仓库根目录直接运行
 （`python scripts/plot_f1.py`），此时脚本所在目录已在 sys.path 上。
+
+图内一律不写中文字形：Times 系列没有中文字形，写中文会渲染成方框。
 """
 
 from __future__ import annotations
