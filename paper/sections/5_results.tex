@@ -2,23 +2,27 @@
 
 \subsection{主结果}\label{sec:main}
 
-表~\ref{tab:main} 给出两个预算下三种方法的最终测试准确率，表~\ref{tab:delta} 给出相对随机选择的变化。两表均由 \texttt{scripts/summarize.py} 从 32 份 \texttt{metrics.json} 生成，不经手工转录。
+表~\ref{tab:main} 给出两个预算下三种方法的最终测试准确率与 Macro-F1，表~\ref{tab:delta} 给出相对随机选择的变化。两表均由 \texttt{scripts/summarize.py} 从 32 份 \texttt{metrics.json} 生成，不经手工转录。
 
 \begin{table}[H]
 \centering
-\caption{三种选择方法在 CIFAR-10 上的最终测试准确率，均值 $\pm$ 标准差（\%），括号内为训练种子数。每列最优加粗、次优加下划线}
+\caption{三种选择方法在 CIFAR-10 上的最终测试准确率与 Macro-F1，均值 $\pm$ 标准差（\%）。训练种子数为 Random 6、k-center 6、RDSS 3（$m=250$）与 5（$m=1000$）；每列最优加粗、次优加下划线}
 \label{tab:main}
 \small
-\begin{tabular}{lcc}
+\begin{tabular}{lcccc}
 \toprule
-方法 & $m=250$ & $m=1000$ \\
+\multirow{2}{*}{方法} & \multicolumn{2}{c}{$m=250$} & \multicolumn{2}{c}{$m=1000$} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & 准确率 & Macro-F1 & 准确率 & Macro-F1 \\
 \midrule
-Random & $\underline{85.07 \pm 0.43}$（$n=6$） & $\mathbf{89.09 \pm 0.32}$（$n=6$） \\
-k-center & $84.22 \pm 0.85$（$n=6$） & $88.51 \pm 0.30$（$n=6$） \\
-RDSS & $\mathbf{85.98 \pm 0.27}$（$n=3$） & $\underline{88.60 \pm 0.28}$（$n=5$） \\
+Random & $\underline{85.07 \pm 0.43}$ & $\underline{84.97 \pm 0.51}$ & $\bm{89.09 \pm 0.32}$ & $\bm{89.01 \pm 0.32}$ \\
+k-center & $84.22 \pm 0.85$ & $84.11 \pm 0.79$ & $88.51 \pm 0.30$ & $88.40 \pm 0.30$ \\
+RDSS & $\bm{85.98 \pm 0.27}$ & $\bm{85.90 \pm 0.29}$ & $\underline{88.60 \pm 0.28}$ & $\underline{88.50 \pm 0.32}$ \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+两个指标几乎重合：CIFAR-10 测试集每类恰好 1000 张、类别平衡，Macro-F1 与准确率只差 $0.08$--$0.12$ 个百分点，排序完全一致（$m=250$ 上 RDSS 领先随机 $+0.93$，$m=1000$ 上 $-0.51$）。因此后续讨论统一用准确率，Macro-F1 一并列出以便对照。
 
 \begin{table}[H]
 \centering
@@ -65,21 +69,21 @@ $m=1000$ & $-0.49$ & $-0.58$ \\
 
 \begin{table}[htbp]
 \centering
-\caption{选择质量诊断（L2 特征空间，全池 $50000$ 点）。TV 与失衡比越小越好，选中集 NN 越大说明越不扎堆，池覆盖越小说明覆盖越好}
+\caption{选择质量诊断（L2 特征空间，全池 $50000$ 点）。TV 与失衡比越小越好，选中集 NN 越大说明越不扎堆，池覆盖越小说明覆盖越好；同一预算内最优加粗}
 \label{tab:selection}
 \footnotesize
-\setlength{\tabcolsep}{3pt}
+\setlength{\tabcolsep}{2pt}
 \begin{tabular}{llcccccc}
 \toprule
 预算 & 方法 & $n$ & 类分布 TV $\downarrow$ & 失衡比 $\downarrow$ & 选中集 NN $\uparrow$ & 池覆盖 $\downarrow$ & 每类最少/最多 \\
 \midrule
 \multirow{3}{*}{$250$} & Random & 3 & $0.0667 \pm 0.0281$ & $1.71 \pm 0.35$ & $0.4687 \pm 0.0099$ & $0.4615 \pm 0.0011$ & 17 / 36 \\
  & k-center & 3 & $0.1027 \pm 0.0244$ & $2.43 \pm 0.43$ & $0.6929 \pm 0.0021$ & $0.5727 \pm 0.0016$ & 13 / 38 \\
- & RDSS & 3 & $\mathbf{0.0480}$ & $\mathbf{1.55}$ & $0.5093$ & $0.4689$ & 20 / 31 \\
+ & RDSS & 3 & $\bm{0.0480}$ & $\bm{1.55}$ & $0.5093$ & $0.4689$ & 20 / 31 \\
 \midrule
-\multirow{3}{*}{$1000$} & Random & 3 & $0.0333 \pm 0.0095$ & $1.38 \pm 0.25$ & $0.4259 \pm 0.0038$ & $\mathbf{0.4267 \pm 0.0007}$ & 76 / 127 \\
+\multirow{3}{*}{$1000$} & Random & 3 & $0.0333 \pm 0.0095$ & $1.38 \pm 0.25$ & $0.4259 \pm 0.0038$ & $\bm{0.4267 \pm 0.0007}$ & 76 / 127 \\
  & k-center & 3 & $0.1110 \pm 0.0010$ & $2.95 \pm 0.22$ & $0.6057 \pm 0.0010$ & $0.5118 \pm 0.0000$ & 47 / 151 \\
- & RDSS & 3 & $\mathbf{0.0260}$ & $\mathbf{1.27}$ & $0.4478$ & $0.4318$ & 92 / 117 \\
+ & RDSS & 3 & $\bm{0.0260}$ & $\bm{1.27}$ & $0.4478$ & $0.4318$ & 92 / 117 \\
 \bottomrule
 \end{tabular}
 \end{table}

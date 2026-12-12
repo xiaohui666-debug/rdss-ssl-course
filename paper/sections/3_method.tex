@@ -120,7 +120,7 @@ RDSS & $\arg\min\,[F-\alpha\mu]$ & $O(n^2d+mnd)$ & $120.72$ / $276.17$ \\
 所有方法、所有预算共用同一份配方，运行时只有选中的索引不同。表~\ref{tab:recipe} 列出全部超参。总损失为
 \begin{equation}
 \mathcal{L}=\mathcal{L}_s+\lambda_u\mathcal{L}_u,\qquad
-\mathcal{L}_u=\mathbb{E}\big[\mathbf{1}(\max q\ge\tau)\cdot \mathrm{CE}\big(p(y\mid a_s(u)),\hat{q}\big)\big],
+\mathcal{L}_u=\mathbb{E}\big[\bm{1}(\max q\ge\tau)\cdot \mathrm{CE}\big(p(y\mid a_s(u)),\hat{q}\big)\big],
 \end{equation}
 其中 $q=p(y\mid a_w(u))$、$\hat{q}=\arg\max q$，$a_w$ 与 $a_s$ 分别为弱增强与强增强。
 
