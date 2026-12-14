@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from rdss.cli import _unlabeled_pool
+from rdss.cli import _indices_path, _unlabeled_pool
 from rdss.config import load_config
 from rdss.pool import build_longtail_pool, longtail_counts
 
@@ -16,6 +16,29 @@ pool: results_exp/longtail/pool.json
 selection:
   method: random
   budget: 10
+  features: f.npy
+"""
+
+PLAIN_CONFIG = """
+name: random_m250
+seed_select: 0
+seed_train: 0
+num_classes: 10
+selection:
+  method: random
+  budget: 250
+  features: f.npy
+"""
+
+POOLED_CONFIG = """
+name: random_lt_m250
+seed_select: 0
+seed_train: 0
+num_classes: 10
+pool: results_exp/longtail/pool.json
+selection:
+  method: random
+  budget: 250
   features: f.npy
 """
 
@@ -61,6 +84,19 @@ def test_pool_config_is_loaded(tmp_path) -> None:
     config = load_config(path)
     assert config.pool is not None
     assert config.pool.as_posix() == "results_exp/longtail/pool.json"
+
+
+def test_pool_config_gets_its_own_indices_file(tmp_path) -> None:
+    plain_path = tmp_path / "plain.yaml"
+    plain_path.write_text(PLAIN_CONFIG.lstrip(), encoding="utf-8")
+    pooled_path = tmp_path / "pooled.yaml"
+    pooled_path.write_text(POOLED_CONFIG.lstrip(), encoding="utf-8")
+
+    plain = load_config(plain_path)
+    pooled = load_config(pooled_path)
+
+    assert _indices_path(plain, 0).name == "random_m250_seed0.json"
+    assert _indices_path(pooled, 0).name == "random_lt_m250_seed0.json"
 
 
 def test_unlabeled_pool_uses_custom_pool() -> None:

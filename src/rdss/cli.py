@@ -90,6 +90,10 @@ def _indices_path(config: ExperimentConfig, seed: int) -> Path:
     # α 消融的索引必须与默认 α 分开存放，否则同名文件会被覆盖。
     alpha = config.selection.alpha
     suffix = "" if alpha is None else f"_a{alpha:g}".replace(".", "p")
+    if config.pool is not None:
+        # 自定义候选池（长尾）与主矩阵同方法同预算，必须用实验名区分，
+        # 否则会覆盖 results/indices/ 下主矩阵的索引。
+        return config.indices_dir / f"{config.name}_seed{seed}{suffix}.json"
     return config.indices_dir / f"{method}_m{budget}_seed{seed}{suffix}.json"
 
 
