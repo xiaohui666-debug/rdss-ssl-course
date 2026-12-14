@@ -54,6 +54,8 @@ class ExperimentConfig:
     selection: SelectionConfig
     train: TrainConfig
     indices_dir: Path = Path("results/indices")
+    # 候选池文件（长尾等自定义池）。None 表示完整的 CIFAR-10 训练集 0..49999。
+    pool: Path | None = None
 
 
 def _read_yaml(path: Path) -> dict[str, Any]:
@@ -135,4 +137,5 @@ def load_config(path: Path) -> ExperimentConfig:
         selection=selection_config,
         train=train_config,
         indices_dir=Path(raw.get("indices_dir", "results/indices")),
+        pool=Path(raw["pool"]) if raw.get("pool") else None,
     )

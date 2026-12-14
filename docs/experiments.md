@@ -209,6 +209,14 @@ RDSS 用代表性项压住了这种离群偏好，孤立点占比回落到 13%�
 - 命令：`python scripts/run_matrix.py --configs configs/random_m40.yaml configs/kcenter_m40.yaml configs/rdss_m40.yaml --seeds 0 1 2`
 - 结果：待跑，回填时由 `scripts/summarize_ext.py` 从 `metrics.json` 生成
 
+## 拓展 C：类别不平衡（长尾池）
+
+- 研究问题：训练池类别不平衡时，三种选择方法的排序与类别均衡性是否还成立？
+- 构造：`python scripts/make_longtail_pool.py` 生成 `results_exp/longtail/pool.json`，10 个类按指数衰减保留（首类 5000、末类 50，失衡比 100，总计约 1.24 万张）；测试集仍是原本平衡的 CIFAR-10 测试集
+- 唯一改动：选样只在 pool 内进行、FixMatch 的无标注池换成同一个 pool，预算 `m=250`，其余配方不变
+- 命令：`python scripts/run_matrix.py --configs configs/random_lt_m250.yaml configs/kcenter_lt_m250.yaml configs/rdss_lt_m250.yaml --seeds 0 1 2`
+- 结果：待跑，回填时由 `scripts/summarize_ext.py` 从 `metrics.json` 生成
+
 ## 约定
 
 - 选择种子与训练种子分开记录：`seed_select` 决定“选哪些样本”，`seed_train` 决定“怎么训练”。
