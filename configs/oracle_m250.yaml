@@ -1,0 +1,6 @@
+defaults: fixmatch_base.yaml
+name: oracle_m250
+selection:
+  method: oracle_uniform
+  budget: 250
+  l2: true

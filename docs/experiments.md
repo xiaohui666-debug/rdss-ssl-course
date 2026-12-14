@@ -194,6 +194,21 @@ RDSS 用代表性项压住了这种离群偏好，孤立点占比回落到 13%�
   `python -m rdss.cli train --config configs/random_m250.yaml --seed 0 --train-seed 0 --device cuda`
 - 训练产物写入 `results/runs/`，主表由 `python scripts/summarize.py` 生成。
 
+## 拓展 A：标签知情上界（仅分析用）
+
+- 研究问题：类别均衡能做到的准确率上界在哪，RDSS 的 `85.98` 离它多远？
+- 唯一改动：选择阶段改为「每类均匀随机」（`oracle_uniform`，**读标签**），预算 `m=250`，训练配方不变
+- 命令：`python -m rdss.cli select --config configs/oracle_m250.yaml --seed <0|1|2>`，再 `train`
+- 纪律：选择时读取真实标签，**仅分析用**，不进主表；产物单独放 `results_exp/oracle/`
+- 结果：待跑，回填时由 `scripts/summarize_ext.py` 从 `metrics.json` 生成
+
+## 拓展 B：m=40 高难档
+
+- 研究问题：预算从 `250` 降到 `40` 后三种方法的排序是否还成立（论文 CIFAR-10 的低预算档）？
+- 唯一改动：预算 `m=40`，3 方法 × 3 个选择种子（训练种子 0），其余配方不变
+- 命令：`python scripts/run_matrix.py --configs configs/random_m40.yaml configs/kcenter_m40.yaml configs/rdss_m40.yaml --seeds 0 1 2`
+- 结果：待跑，回填时由 `scripts/summarize_ext.py` 从 `metrics.json` 生成
+
 ## 约定
 
 - 选择种子与训练种子分开记录：`seed_select` 决定“选哪些样本”，`seed_train` 决定“怎么训练”。

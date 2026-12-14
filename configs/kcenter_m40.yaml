@@ -1,0 +1,6 @@
+defaults: fixmatch_base.yaml
+name: kcenter_m40
+selection:
+  method: kcenter
+  budget: 40
+  l2: true

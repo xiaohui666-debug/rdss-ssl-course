@@ -26,6 +26,7 @@ from numpy.typing import NDArray
 
 from rdss.config import ExperimentConfig, load_config
 from rdss.data import load_cifar10, load_indices, save_indices
+from rdss.oracle import select_uniform_by_class
 from rdss.selectors import select_kcenter, select_random, select_rdss
 
 
@@ -160,6 +161,12 @@ def _select(config: ExperimentConfig, seed: int) -> None:
     elif method in {"random", "kcenter"}:
         selector = select_random if method == "random" else select_kcenter
         indices = selector(features, budget=budget, seed=seed)
+    elif method == "oracle_uniform":
+        # 唯一会读标签的分支：仅分析用的类别均衡上界（见 rdss.oracle）。
+        _, labels, _, _ = load_cifar10(config.data_root)
+        indices = select_uniform_by_class(
+            labels, budget=budget, num_classes=config.num_classes, seed=seed
+        )
     else:
         raise SystemExit(f"未知选择方法：{method}")
     selection_seconds = round(time.perf_counter() - started, 4)
@@ -184,6 +191,8 @@ def _select(config: ExperimentConfig, seed: int) -> None:
                 "block_size": 2048,
             }
         )
+    if method == "oracle_uniform":
+        extra.update({"label_aware": True, "oracle_rule": "per-class uniform"})
     save_indices(output, indices, extra=extra)
 
     if indices.size != budget:

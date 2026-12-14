@@ -1,0 +1,6 @@
+defaults: fixmatch_base.yaml
+name: rdss_m40
+selection:
+  method: rdss
+  budget: 40
+  l2: true
