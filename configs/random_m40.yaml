@@ -1,6 +1,0 @@
-defaults: fixmatch_base.yaml
-name: random_m40
-selection:
-  method: random
-  budget: 40
-  l2: true
