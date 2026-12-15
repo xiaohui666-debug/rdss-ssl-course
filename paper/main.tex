@@ -12,6 +12,9 @@
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{amsmath,amssymb}
+% \bm：表格「最优加粗」必须用它。本机 XeLaTeX 下 TU 编码的 \mathbf 会静默回退到
+% 正体（LMRoman10-Regular），加粗不生效；\bm 走经典数学粗体（CMBX），可正常加粗。
+\usepackage{bm}
 \usepackage{float}
 \usepackage{multirow}
 \usepackage{caption}
