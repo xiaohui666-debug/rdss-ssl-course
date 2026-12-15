@@ -145,7 +145,7 @@ $1$ & $0.0400$ & $1.48$ & $0.4784$ & $0.4588$ & 21 / 31 \\
 
 \section{复现命令与产物对应}
 
-主矩阵与 $\alpha$ 消融分别在不同代码锚点上完成：主矩阵与 RDSS 的补充训练种子为 \texttt{b0f4417}，$\alpha$ 消融为 \texttt{a5e22cd}，误差分析为 \texttt{1bbe065}。复现时按下面的顺序执行，产物路径与正文表格一一对应。
+主矩阵与 $\alpha$ 消融分别在不同代码锚点上完成：主矩阵与 RDSS 的补充训练种子为 \texttt{b0f4417}，$\alpha$ 消融为 \texttt{a5e22cd}，误差分析为 \texttt{1bbe065}，两组拓展实验为 \texttt{f327d3c}。复现时按下面的顺序执行，产物路径与正文表格一一对应。
 
 {\small
 \begin{verbatim}
@@ -176,7 +176,16 @@ python scripts/plot_f4.py
 python scripts/plot_f5.py
 python scripts/plot_f6.py
 python scripts/plot_f3_projection.py   # 图 7、图 8、图 9
+
+# 7) 拓展实验：标签知情对照与长尾池（独立副本，锚点 f327d3c）
+python -m rdss.cli select --config configs/oracle_m250.yaml --seed 0
+python -m rdss.cli train --config configs/oracle_m250.yaml --seed 0
+python scripts/make_longtail_pool.py
+python scripts/run_matrix.py --seeds 0 1 2 --configs \
+    configs/random_lt_m250.yaml configs/kcenter_lt_m250.yaml \
+    configs/rdss_lt_m250.yaml
+python scripts/summarize_ext.py
 \end{verbatim}
 }
 
-正文表~\ref{tab:main}、表~\ref{tab:delta} 来自 \texttt{results/summary.csv}；表~\ref{tab:selection} 来自 \texttt{results/selection\_analysis\_m\{250,1000\}.md}；表~\ref{tab:alpha} 来自 $\alpha$ 消融的 \texttt{metrics.json} 与同种子默认组；表~\ref{tab:efficiency} 来自 \texttt{results/t3\_efficiency.csv}；表~\ref{tab:bias} 来自 \texttt{results/kernel\_bias.json}；逐类召回与混淆矩阵来自 \texttt{results/runs\_err/*\_err/metrics.json} 的 \texttt{final\_eval} 字段。所有图由仓库内脚本生成，未使用截图或手工绘制。
+正文表~\ref{tab:main}、表~\ref{tab:delta} 来自 \texttt{results/summary.csv}；表~\ref{tab:selection} 来自 \texttt{results/selection\_analysis\_m\{250,1000\}.md}；表~\ref{tab:alpha} 来自 $\alpha$ 消融的 \texttt{metrics.json} 与同种子默认组；表~\ref{tab:efficiency} 来自 \texttt{results/t3\_efficiency.csv}；表~\ref{tab:bias} 来自 \texttt{results/kernel\_bias.json}；逐类召回与混淆矩阵来自 \texttt{results/runs\_err/*\_err/metrics.json} 的 \texttt{final\_eval} 字段；表~\ref{tab:oracle} 与表~\ref{tab:longtail} 来自 \texttt{results\_exp/} 下的 \texttt{metrics.json}，由 \texttt{scripts/summarize\_ext.py} 汇总（按选中集合与训练种子去重计 $n$）。所有图由仓库内脚本生成，未使用截图或手工绘制。
