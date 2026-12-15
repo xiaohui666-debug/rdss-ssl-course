@@ -1,0 +1,7 @@
+defaults: fixmatch_base.yaml
+name: random_lt_m250
+pool: results_exp/longtail/pool.json
+selection:
+  method: random
+  budget: 250
+  l2: true

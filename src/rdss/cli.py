@@ -26,6 +26,7 @@ from numpy.typing import NDArray
 
 from rdss.config import ExperimentConfig, load_config
 from rdss.data import load_cifar10, load_indices, save_indices
+from rdss.oracle import select_uniform_by_class
 from rdss.selectors import select_kcenter, select_random, select_rdss
 
 
@@ -89,6 +90,10 @@ def _indices_path(config: ExperimentConfig, seed: int) -> Path:
     # α 消融的索引必须与默认 α 分开存放，否则同名文件会被覆盖。
     alpha = config.selection.alpha
     suffix = "" if alpha is None else f"_a{alpha:g}".replace(".", "p")
+    if config.pool is not None:
+        # 自定义候选池（长尾）与主矩阵同方法同预算，必须用实验名区分，
+        # 否则会覆盖 results/indices/ 下主矩阵的索引。
+        return config.indices_dir / f"{config.name}_seed{seed}{suffix}.json"
     return config.indices_dir / f"{method}_m{budget}_seed{seed}{suffix}.json"
 
 
@@ -127,6 +132,15 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _load_pool(config: ExperimentConfig) -> NDArray[np.int64] | None:
+    """读取自定义候选池；未配置时返回 None（即完整的 CIFAR-10 训练集）。"""
+    if config.pool is None:
+        return None
+    if not config.pool.exists():
+        raise SystemExit(f"缺少候选池文件 {config.pool}")
+    return load_indices(config.pool)
+
+
 def _select(config: ExperimentConfig, seed: int) -> None:
     method = config.selection.method
     budget = config.selection.budget
@@ -150,6 +164,11 @@ def _select(config: ExperimentConfig, seed: int) -> None:
 
         features = l2_normalize(raw)
 
+    # 长尾等自定义候选池：只在 pool 的行里选，选完映射回原始行号。
+    pool = _load_pool(config)
+    if pool is not None:
+        features = features[pool]
+
     started = time.perf_counter()
     effective_alpha: float | None = None
     if method == "rdss":
@@ -160,9 +179,21 @@ def _select(config: ExperimentConfig, seed: int) -> None:
     elif method in {"random", "kcenter"}:
         selector = select_random if method == "random" else select_kcenter
         indices = selector(features, budget=budget, seed=seed)
+    elif method == "oracle_uniform":
+        # 唯一会读标签的分支：仅分析用的类别均衡上界（见 rdss.oracle）。
+        _, labels, _, _ = load_cifar10(config.data_root)
+        labels_for_selection = labels if pool is None else labels[pool]
+        indices = select_uniform_by_class(
+            labels_for_selection,
+            budget=budget,
+            num_classes=config.num_classes,
+            seed=seed,
+        )
     else:
         raise SystemExit(f"未知选择方法：{method}")
     selection_seconds = round(time.perf_counter() - started, 4)
+    if pool is not None:
+        indices = np.sort(pool[indices])
 
     extra = {
         "method": method,
@@ -175,6 +206,14 @@ def _select(config: ExperimentConfig, seed: int) -> None:
         "l2_normalized": True,
         "git_commit": _git_commit(),
     }
+    if pool is not None:
+        extra.update(
+            {
+                "pool": str(config.pool),
+                "pool_size": int(pool.size),
+                "pool_sha256": _sha256(config.pool),
+            }
+        )
     if method == "rdss":
         extra.update(
             {
@@ -184,6 +223,8 @@ def _select(config: ExperimentConfig, seed: int) -> None:
                 "block_size": 2048,
             }
         )
+    if method == "oracle_uniform":
+        extra.update({"label_aware": True, "oracle_rule": "per-class uniform"})
     save_indices(output, indices, extra=extra)
 
     if indices.size != budget:
@@ -213,7 +254,9 @@ def _train(
     selection_seconds = payload.get("selection_seconds")
     labeled = load_indices(indices_path)
     images, labels, test_images, test_labels = load_cifar10(config.data_root)
-    unlabeled = _unlabeled_pool(labels.size, labeled, config.train.unlabeled_pool)
+    unlabeled = _unlabeled_pool(
+        labels.size, labeled, config.train.unlabeled_pool, _load_pool(config)
+    )
 
     model_path = None
     if save_model:
@@ -241,7 +284,10 @@ def _train(
 
 
 def _unlabeled_pool(
-    total: int, labeled: NDArray[np.int64], mode: str
+    total: int,
+    labeled: NDArray[np.int64],
+    mode: str,
+    pool: NDArray[np.int64] | None = None,
 ) -> NDArray[np.int64]:
     """构造无标注池。
 
@@ -249,10 +295,16 @@ def _unlabeled_pool(
     仍留在池中，因此所有选样方法共享**完全相同**的池（指导书「相同未标注池」
     的字面要求）。``complement`` 是 USB 系列实现的补集口径，池 = 全集减去
     各自选中的样本，会随选样方法变化。
+
+    传入 ``pool`` 时把「全集」换成这个自定义候选池（如长尾池），``full``
+    即整个候选池，``complement`` 为候选池去掉已标注样本。
     """
     if mode == "full":
-        return np.arange(total, dtype=np.int64)
-    mask = np.ones(total, dtype=bool)
+        if pool is None:
+            return np.arange(total, dtype=np.int64)
+        return pool.copy()
+    mask = np.zeros(total, dtype=bool)
+    mask[np.arange(total) if pool is None else pool] = True
     mask[labeled] = False
     return np.flatnonzero(mask)
 
@@ -280,6 +332,8 @@ def _write_run(
         "train": asdict(config.train),
         "metrics": metrics,
     }
+    if config.pool is not None:
+        payload["pool"] = str(config.pool)
     target = run_dir / "metrics.json"
     target.write_text(
         json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
