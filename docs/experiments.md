@@ -194,13 +194,16 @@ RDSS 用代表性项压住了这种离群偏好，孤立点占比回落到 13%�
   `python -m rdss.cli train --config configs/random_m250.yaml --seed 0 --train-seed 0 --device cuda`
 - 训练产物写入 `results/runs/`，主表由 `python scripts/summarize.py` 生成。
 
-## 拓展 A：标签知情上界（仅分析用）
+## 拓展 A：标签知情对照（仅分析用）
 
 - 研究问题：类别均衡能做到的准确率上界在哪，RDSS 的 `85.98` 离它多远？
 - 唯一改动：选择阶段改为「每类均匀随机」（`oracle_uniform`，**读标签**），预算 `m=250`，训练配方不变
 - 命令：`python -m rdss.cli select --config configs/oracle_m250.yaml --seed <0|1|2>`，再 `train`
 - 纪律：选择时读取真实标签，**仅分析用**，不进主表；产物单独放 `results_exp/oracle/`
-- 结果：待跑，回填时由 `scripts/summarize_ext.py` 从 `metrics.json` 生成
+- 结果（锚点 `f327d3c`；3 选择种子 × 1 训练种子，每类恰好 25 张）：准确率 `85.76 ± 0.47`、
+  Macro-F1 `85.66 ± 0.46`。低于主矩阵 RDSS 的 `85.98 ± 0.27`（差 −0.22，在 n=3 噪声内），
+  说明它不是严格意义上的上界：m=250 上「类别恰好均衡」的标签知情参照并没有超过 RDSS，
+  只能作为类别均衡的参照点，论文里不写「上界」。
 
 ## 拓展 B：类别不平衡（长尾池）
 
@@ -208,7 +211,15 @@ RDSS 用代表性项压住了这种离群偏好，孤立点占比回落到 13%�
 - 构造：`python scripts/make_longtail_pool.py` 生成 `results_exp/longtail/pool.json`，10 个类按指数衰减保留（首类 5000、末类 50，失衡比 100，总计约 1.24 万张）；测试集仍是原本平衡的 CIFAR-10 测试集
 - 唯一改动：选样只在 pool 内进行、FixMatch 的无标注池换成同一个 pool，预算 `m=250`，其余配方不变
 - 命令：`python scripts/run_matrix.py --configs configs/random_lt_m250.yaml configs/kcenter_lt_m250.yaml configs/rdss_lt_m250.yaml --seeds 0 1 2`
-- 结果：待跑，回填时由 `scripts/summarize_ext.py` 从 `metrics.json` 生成
+- 结果（锚点 `f327d3c`；3 选择种子 × 1 训练种子）：
+  - 准确率：Random `42.81 ± 2.19`、k-center `47.99 ± 4.98`、RDSS `46.39`
+  - Macro-F1：Random `30.25 ± 3.29`、k-center `39.45 ± 7.05`、RDSS `35.96`
+  - RDSS 选样是确定性的（`seed_used=false`），三个选择种子选出同一集合，故 RDSS 实为 n=1；
+    `scripts/summarize_ext.py` 已按「选中集合 + 训练种子」去重计独立运行数
+  - 排序由均衡池的「RDSS > Random > k-center」变为「k-center > RDSS > Random」；
+    k-center 波动很大（42.6–52.4），n=3，不写「显著」
+  - 选样端类分布相对 pool 分布的 TV：random 0.036–0.051、k-center 0.087–0.113、RDSS 0.035
+  - 汇总：`results_exp/summary_ext.{csv,md}`
 
 ## 约定
 
