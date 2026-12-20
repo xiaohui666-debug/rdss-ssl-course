@@ -27,7 +27,7 @@ L2 归一化 & $1.0000$ & $0.5235$ & $100\%$ \\
 
 \subsection{训练环境与实现}
 
-全部训练在单卡 RTX 3090（24 GB）上完成，容器分配 4 个逻辑核。软件栈为 Python 3.10.22、PyTorch 2.14.1 加 CUDA 13.0、cuDNN 9.24，驱动 580.105.08；环境快照见仓库根目录的 \texttt{requirements-lock.txt}。每次运行的 \texttt{metrics.json} 都写入环境字段，换机器后可直接比对。
+全部训练在单卡 RTX 3090（24 GB）上完成，容器分配 4 个逻辑核。软件栈为 Python 3.10.22、PyTorch 2.14.1 加 CUDA 13.0、cuDNN 9.24，驱动 580.105.08；完整依赖快照见仓库根目录的 \texttt{requirements-lock.txt}，硬件与镜像记录见 \texttt{docs/env.md}。每次运行的 \texttt{metrics.json} 记录代码版本、完整命令、选择配置与训练超参，不记录环境字段；换机器比对时以 \texttt{requirements-lock.txt} 与 \texttt{docs/env.md} 为准。
 
 训练器按 FixMatch 实现：每个有标注 batch 配一个同规模的无标注 batch（$\mu=1$），SGD 加 cosine 退火，不使用 EMA、warmup、混合精度或 Cutout。评估每 $1024$ 步一次，共 $256$ 个曲线点。单组训练实测约 $92.5$ 分钟（$32$ 组区间 $87.0$--$103.3$ 分钟），单步约 $20$--$22$ ms。
 
@@ -51,4 +51,4 @@ L2 归一化 & $1.0000$ & $0.5235$ & $100\%$ \\
 
 任务指标为测试准确率与 Macro-F1，误差分析额外记录 $10\times10$ 混淆矩阵、逐类召回与伪标签真实准确率。选择端指标包括类别分布 TV 距离、失衡比、选中集最近邻距离中位数、池覆盖距离中位数与每类被选数量。效率指标为选样耗时、训练耗时与单步耗时。
 
-每次运行记录 \texttt{git\_commit}、完整命令、特征文件 SHA-256 与全部配置。结果汇总由 \texttt{scripts/summarize.py} 从 \texttt{metrics.json} 自动生成，脚本会跳过早期探路组与目录名不一致的旧口径运行；32 组主矩阵的配方追溯表由 \texttt{scripts/recipe\_table.py} 生成，代码锚点唯一（\texttt{b0f4417}）。$\alpha$ 消融在独立副本上完成（锚点 \texttt{a5e22cd}），误差分析锚点为 \texttt{1bbe065}，正文引用时分别标注，不与主矩阵混在同一张“同一代码版本”的表里。
+每次运行的 \texttt{metrics.json} 记录 \texttt{git\_commit}、完整命令、选样配置与全部训练超参，对应的选样索引记录特征文件 SHA-256。结果汇总由 \texttt{scripts/summarize.py} 从 \texttt{metrics.json} 自动生成，脚本会跳过早期探路组与目录名不一致的旧口径运行；32 组主矩阵的配方追溯表由 \texttt{scripts/recipe\_table.py} 生成，代码锚点唯一（\texttt{b0f4417}）。$\alpha$ 消融在独立副本上完成（锚点 \texttt{a5e22cd}），误差分析锚点为 \texttt{1bbe065}，正文引用时分别标注，不与主矩阵混在同一张“同一代码版本”的表里。
