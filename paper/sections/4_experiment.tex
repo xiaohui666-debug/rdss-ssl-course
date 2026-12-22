@@ -51,4 +51,6 @@ L2 归一化 & $1.0000$ & $0.5235$ & $100\%$ \\
 
 任务指标为测试准确率与 Macro-F1，误差分析额外记录 $10\times10$ 混淆矩阵、逐类召回与伪标签真实准确率。选择端指标包括类别分布 TV 距离、失衡比、选中集最近邻距离中位数、池覆盖距离中位数与每类被选数量。效率指标为选样耗时、训练耗时与单步耗时。
 
-每次运行的 \texttt{metrics.json} 记录 \texttt{git\_commit}、完整命令、选样配置与全部训练超参，对应的选样索引记录特征文件 SHA-256。结果汇总由 \texttt{scripts/summarize.py} 从 \texttt{metrics.json} 自动生成，脚本会跳过早期探路组与目录名不一致的旧口径运行；32 组主矩阵的配方追溯表由 \texttt{scripts/recipe\_table.py} 生成，代码锚点唯一（\texttt{b0f4417}）。$\alpha$ 消融在独立副本上完成（锚点 \texttt{a5e22cd}），误差分析锚点为 \texttt{1bbe065}，正文引用时分别标注，不与主矩阵混在同一张“同一代码版本”的表里。
+每次运行的 \texttt{metrics.json} 记录 \texttt{git\_commit}、完整命令、选样配置与全部训练超参，对应的选样索引记录特征文件 SHA-256。结果汇总由 \texttt{scripts/summarize.py} 从 \texttt{metrics.json} 自动生成，脚本会跳过早期探路组与目录名不一致的旧口径运行；32 组主矩阵的配方追溯表由 \texttt{scripts/recipe\_table.py} 生成，代码锚点唯一（\texttt{b0f4417}）。$\alpha$ 消融在独立副本上完成（锚点 \texttt{a5e22cd}），误差分析锚点为 \texttt{1bbe065}，正文引用时分别标注锚点。
+
+记录边界也需要说清。\texttt{metrics.json} 不记录显存峰值，本文也没有保存逐样本预测文件；显存占用只在运行时观察、未落盘，误差分析的逐样本结果以混淆矩阵与逐类召回的形式保存在 \texttt{results/runs\_err/}。最佳权重未单独留存，因为本文不做模型选择，评估固定取最后一步。
