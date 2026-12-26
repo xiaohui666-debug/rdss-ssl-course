@@ -1,6 +1,6 @@
 \section{方法}\label{sec:method}
 
-本节先给出符号与问题定义，再说明 RDSS 的选择目标与贪心求解，最后介绍三种选择器和共用的训练配方。图~\ref{fig:pipeline} 是全文的流程总览：一个固定的未标注池先经过冻结的 CLIP 抽取器变成特征矩阵，选择器只在这个矩阵上挑出 $m$ 个索引，被选中的样本取回标签后与无标注池一起送入同一套 FixMatch 训练，最终只在官方测试集上评估一次。
+图~\ref{fig:pipeline} 是全文的流程总览：一个固定的未标注池先经过冻结的 CLIP 抽取器变成特征矩阵，选择器只在这个矩阵上挑出 $m$ 个索引，被选中的样本取回标签后与无标注池一起送入同一套 FixMatch 训练，最终只在官方测试集上评估一次。
 
 \begin{figure}[htbp]
 \centering
@@ -21,7 +21,7 @@ k(x,y)=\exp\!\big(-\gamma\|\varphi(x)-\varphi(y)\|^2\big),\qquad \gamma=0.5 .
 \begin{equation}
 \mathrm{MMD}_k^2(Q,R)=\|\mu_Q-\mu_R\|_{\mathcal{H}}^2 .
 \end{equation}
-表~\ref{tab:notation} 汇总全文符号。三种选择器共用同一份特征与同一套划分协议，唯一差别是选择规则本身，因此后续精度差异可以归因于“选了哪些样本”。
+表~\ref{tab:notation} 汇总全文符号。三种选择器共用同一份特征与同一套划分协议，唯一差别是选择规则本身。
 
 \begin{table}[H]
 \centering
@@ -88,7 +88,7 @@ F\leftarrow\Big(1-\frac{1}{p+1}\Big)F+\frac{1}{p+1}k(x_{p+1},\cdot),
 
 \subsection{三种选择器}
 
-\textbf{随机选择}按选择种子从池中无放回均匀抽样，复杂度 $O(m)$，全程不读取特征。它既是最低基线，也是本文的零假设：若某种选择器不能稳定超过随机，就说明“选哪些样本”在此设置下并不重要。
+\textbf{随机选择}按选择种子从池中无放回均匀抽样，复杂度 $O(m)$，全程不读取特征。它是最低基线，用来衡量其他选择器相对随机抽样的增益。
 
 \textbf{k-center} 采用最远优先贪心：先随机取一个种子点，随后每步选择到已选集合最小距离最大的点，
 \begin{equation}
@@ -149,4 +149,4 @@ Cutout & 不使用 \\
 \end{tabular}
 \end{table}
 
-四个关键超参（$\tau$、$\mu$、学习率、步数）在全部 32 组运行的 \texttt{metrics.json} 中逐条比对，完全一致（\texttt{results/t6\_recipe.csv} 的同质性自检通过）。这一条是单变量对照的前提：既然配方只有一个取值，方法间的精度差就只能归因于划分。
+四个关键超参（$\tau$、$\mu$、学习率、步数）在全部 32 组运行的 \texttt{metrics.json} 中逐条比对，完全一致（\texttt{results/t6\_recipe.csv} 的同质性自检通过）。配方在各组间只有一个取值，方法间的精度差异因此不受超参影响。
