@@ -5,7 +5,7 @@
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/f0_pipeline.pdf}
-\caption{整体流程：固定未标注池 $\rightarrow$ 冻结 CLIP 特征（$50000\times768$，L2 归一化）$\rightarrow$ 全池核密度 $\mu(x)$ 与贪心打分 $c(x)-\alpha\mu(x)$ $\rightarrow$ 选出 $m$ 个索引 $\rightarrow$ FixMatch 训练（SmallCNN，$2^{18}$ 步）$\rightarrow$ CIFAR-10 测试集评估。三种方法只在“选出哪 $m$ 个索引”这一步不同。}
+\caption{整体流程：固定未标注池 $\rightarrow$ 冻结 CLIP 特征（$50000\times768$，L2 归一化）$\rightarrow$ 全池核密度与贪心打分 $\rightarrow$ 选出 $m$ 个索引 $\rightarrow$ FixMatch 训练（SmallCNN，$2^{18}$ 步）$\rightarrow$ 测试集评估。三种方法只在选样这一步不同}
 \label{fig:pipeline}
 \end{figure}
 
