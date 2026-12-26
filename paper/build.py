@@ -26,6 +26,8 @@ ROOT = PAPER.parent
 BUILD = PAPER / "build"
 DIST = PAPER / "dist"
 COVER = ROOT / "assets" / "cover.pdf"
+
+
 def _local_out_name() -> str:
     """读取本地成品名文件；不存在或为空时回退到 paper.pdf。"""
     local = PAPER / "out_name.txt"
