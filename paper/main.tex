@@ -20,6 +20,13 @@
 \usepackage{caption}
 \usepackage[hidelinks]{hyperref}
 
+% 中文段落排版：模板按英文习惯设 \parindent=0、\parskip=5.5pt，
+% 中文需改为首行缩进 2em、无段间距，并让每节首段也缩进。
+\usepackage{indentfirst}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0pt}
+\renewcommand{\refname}{参考文献}
+
 \hyphenpenalty=10000
 \exhyphenpenalty=10000
 \raggedbottom
