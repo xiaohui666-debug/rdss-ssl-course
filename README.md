@@ -26,17 +26,32 @@
 │   ├── rdss_m250.yaml
 │   ├── random_m1000.yaml
 │   ├── kcenter_m1000.yaml
-│   └── rdss_m1000.yaml
+│   ├── rdss_m1000.yaml
+│   ├── ablate_alpha0_m250.yaml   # α 消融
+│   ├── ablate_alpha1_m250.yaml
+│   ├── oracle_m250.yaml          # 拓展：每类均匀的标签知情对照
+│   ├── random_lt_m250.yaml       # 拓展：长尾池（ρ=100）
+│   ├── kcenter_lt_m250.yaml
+│   └── rdss_lt_m250.yaml
 ├── data/README.md                # 数据卡，原始数据不入库
 ├── assets/cover.pdf              # 课程封面（论文排版用，逐字节原样，见 assets/README.md）
 ├── requirements-lock.txt         # 训练环境的 pip freeze 快照（67 个包，见 docs/env.md）
 ├── docs/experiments.md           # 实验记录
 ├── docs/env.md                   # 容器环境与依赖版本
 ├── docs/course_deviations.md     # 与官方/指导书的偏离记录
-├── results/                      # 索引、汇总表、运行指标
+├── results/                      # 主矩阵：索引、汇总表、运行指标
+├── results_ablate/               # α 消融运行（独立副本）
+├── results_err/                  # 误差分析运行（逐类召回与混淆矩阵）
+├── results_exp/                  # 拓展实验：oracle 与长尾池
 ├── scripts/
-│   ├── run_matrix.py
-│   └── summarize.py
+│   ├── run_matrix.py             # 批量选样与训练
+│   ├── summarize.py              # 主表与差值表
+│   ├── summarize_ext.py          # 拓展实验汇总
+│   ├── analyze_selection.py      # 选择端诊断
+│   ├── efficiency_table.py       # 效率表
+│   ├── recipe_table.py           # 配方追溯表
+│   ├── make_longtail_pool.py     # 生成长尾候选池
+│   └── plot_*.py                 # 图表脚本（f1–f6、f3_projection 等）
 ├── src/rdss/
 │   ├── cli.py
 │   ├── config.py
@@ -45,6 +60,8 @@
 │   ├── features.py
 │   ├── fixmatch.py
 │   ├── metrics.py
+│   ├── oracle.py                 # 标签知情对照选择器
+│   ├── pool.py                   # 长尾池构造
 │   ├── selectors.py
 │   └── utils.py
 ├── docs/architecture.md          # 模块边界、数据流与防泄漏约束
@@ -61,7 +78,7 @@
 
 ## 环境要求
 
-- Python 3.9 及以上（课程建议 3.10/3.11；本仓库在 3.9.13 上验证过）
+- Python 3.10 及以上（课程建议 3.10/3.11；本仓库在 3.10.22 上验证过）
 - PyTorch 2.x，有 GPU 时使用 CUDA 11.8/12.x
 - 其余依赖由 `pyproject.toml` 声明
 
