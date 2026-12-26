@@ -5,7 +5,7 @@
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/f0_pipeline.pdf}
-\caption{整体流程：固定未标注池 $\rightarrow$ 冻结 CLIP 特征（$50000\times768$，L2 归一化）$\rightarrow$ 全池核密度与贪心打分 $\rightarrow$ 选出 $m$ 个索引 $\rightarrow$ FixMatch 训练（SmallCNN，$2^{18}$ 步）$\rightarrow$ 测试集评估。三种方法只在选样这一步不同}
+\caption{整体流程：冻结 CLIP 特征 $\rightarrow$ 选样 $\rightarrow$ FixMatch 训练 $\rightarrow$ 测试集评估，三种方法只在选样一步不同}
 \label{fig:pipeline}
 \end{figure}
 
@@ -17,7 +17,7 @@
 \begin{equation}
 k(x,y)=\exp\!\big(-\gamma\|\varphi(x)-\varphi(y)\|^2\big),\qquad \gamma=0.5 .
 \end{equation}
-记 $\mathcal{H}$ 为对应再生核希尔伯特空间，$\mu_Q=\frac{1}{|Q|}\sum_{x\in Q}\varphi(x)$ 为集合 $Q$ 的均值嵌入，两个分布之间的最大均值差异为
+记 $\mathcal{H}$ 为对应再生核希尔伯特空间、$\psi$ 为核 $k$ 诱导的特征映射（$\langle\psi(x),\psi(y)\rangle_{\mathcal{H}}=k(x,y)$；$\varphi$ 仍只表示 $768$ 维 CLIP 特征），$\mu_Q=\frac{1}{|Q|}\sum_{x\in Q}\psi(x)$ 为集合 $Q$ 的均值嵌入，两个分布之间的最大均值差异为
 \begin{equation}
 \mathrm{MMD}_k^2(Q,R)=\|\mu_Q-\mu_R\|_{\mathcal{H}}^2 .
 \end{equation}
@@ -60,10 +60,10 @@ J_\alpha(T)=\underbrace{\frac{1}{m^2}\sum_{i,j\in T}k(x_i,x_j)}_{\text{子集内
 \end{equation}
 第三项与 $T$ 无关，可视为常数。记
 \begin{equation}
-\mu(x)=\frac{1}{n}\sum_{j\in P}k(x,x_j),\qquad
+\mu(x)=\frac{1}{n}\sum_{j\in P\setminus\{x\}}k(x,x_j),\qquad
 F_T(x)=\frac{1}{|T|}\sum_{x_i\in T}k(x,x_i),
 \end{equation}
-则 $\mu(x)$ 衡量候选点在全池中的密度与典型性，$F_T(x)$ 衡量它与已选集合的冗余度，式~\eqref{eq:expand} 可写成
+则 $\mu(x)$ 衡量候选点在全池中的密度与典型性，$F_T(x)$ 衡量它与已选集合的冗余度（$\mu$ 的求和跳过 $j=x$ 一项，与官方 \texttt{khsample} 及本文实现一致；若含自项 $k(x,x)=1$，只会给所有候选平移同一常数 $1/n$，不改变 $\arg\min$），式~\eqref{eq:expand} 可写成
 \begin{equation}
 J_\alpha(T)=\frac{1}{m^2}\sum_{i,j\in T}k(x_i,x_j)-\frac{2\alpha}{m}\sum_{x_i\in T}\mu(x_i)+\text{const}.
 \end{equation}
@@ -78,13 +78,13 @@ J_\alpha(T)=\frac{1}{m^2}\sum_{i,j\in T}k(x_i,x_j)-\frac{2\alpha}{m}\sum_{x_i\in
 x_{p+1}=\arg\min_{x\in P\setminus T_p}\big[F_{T_p}(x)-\alpha\,\mu(x)\big].
 \label{eq:greedy}
 \end{equation}
-官方实现自第一步起即沿用式~\eqref{eq:greedy}，相当于对多样性项施加 $p/m$ 的线性折扣：早期更强调代表性，集合变大后逐步加强去冗余。工程上 $F$ 可用滑动平均增量维护，
+官方实现从第一步起就采用式~\eqref{eq:greedy}（$F$ 的系数恒为 $1$）。若严格保留增量 $\Delta(x)$ 中的系数 $p/m$，早期 $p$ 小、冗余项权重低，会更强调代表性；官方实现去掉了这一 $p/m$ 折扣，因此早期反而比精确的 Frank--Wolfe 步更强调去冗余，直到最后一步 $p=m$ 两者才一致。工程上 $F$ 可用滑动平均增量维护，
 \begin{equation}
 F\leftarrow\Big(1-\frac{1}{p+1}\Big)F+\frac{1}{p+1}k(x_{p+1},\cdot),
 \end{equation}
-每步只需计算一行核值，因此不必构造 $n\times n$ 的核矩阵。本文把官方实现改写为分块矩阵--向量乘，在 $N=5000$ 子集上与官方脚本逐步比对，$m=40$ 的 40 步选择序列完全一致。
+每步只需计算一行核值，因此不必构造 $n\times n$ 的核矩阵。本文把官方实现改写为分块矩阵--向量乘，在 $N=5000$ 子集、$m=250$ 上与官方脚本逐步比对，250/250 步的选择索引序列完全一致。
 
-代表性权重取官方默认值 $\alpha=1-1/\sqrt{m}$，两个预算下分别为 $0.9368$（$m=250$）与 $0.9684$（$m=1000$）。论文的式~(5) 用 $\lambda$ 加权形式表述同一目标（$\min \mathrm{MMD}^2_k+\lambda S_k$，$S_k$ 为子集内部相似度），令 $\lambda=(1-\alpha)/(\alpha m)$ 后才与 $\alpha$-MMD 等价；因此 $\lambda$ 权衡的仍是代表项与多样性项，两项都在选样阶段，与下游训练的有标注损失无关。本文直接按 $\alpha$ 实现选样，不单独使用 $\lambda$ 这个符号（无监督损失权重另记作 $\lambda_u$，见本节训练配方）。
+代表性权重取官方默认值 $\alpha=1-1/\sqrt{m}$，两个预算下分别为 $0.9368$（$m=250$）与 $0.9684$（$m=1000$）。论文另用 $\lambda$ 加权形式给出目标 $\min \mathrm{MMD}^2_k+\lambda S_k$（$S_k$ 为子集内部相似度，原文取 $\lambda=(1-\alpha)/(\alpha m)$，即论文式~(5)）。按式~\eqref{eq:expand} 的 $S_k$ 定义直接展开，两种写法并不等价：对齐 $S_k$ 系数需 $\lambda=(1-\alpha)/\alpha$，与原文取值差 $1/m$ 因子，常数项也对不上，疑为原文笔误。本文直接按式~\eqref{eq:ammd} 的 $\alpha$-MMD 实现，不单独使用 $\lambda$ 这个符号；无论哪种写法，$\lambda$ 权衡的都是代表项与多样性项，两项都在选样阶段，与下游训练的有标注损失无关（无监督损失权重另记作 $\lambda_u$，见本节训练配方）。
 
 \subsection{三种选择器}
 
@@ -122,7 +122,7 @@ RDSS & $\arg\min\,[F-\alpha\mu]$ & $O(n^2d+mnd)$ & $120.72$ / $276.17$ \\
 \mathcal{L}=\mathcal{L}_s+\lambda_u\mathcal{L}_u,\qquad
 \mathcal{L}_u=\mathbb{E}\big[\bm{1}(\max q\ge\tau)\cdot \mathrm{CE}\big(p(y\mid a_s(u)),\hat{q}\big)\big],
 \end{equation}
-其中 $q=p(y\mid a_w(u))$、$\hat{q}=\arg\max q$，$a_w$ 与 $a_s$ 分别为弱增强与强增强。
+其中 $\mathcal{L}_s$ 为有标注 batch 的交叉熵，$\bm{1}(\cdot)$ 为指示函数，$q=p(y\mid a_w(u))$，$\hat{q}=\arg\max q$ 在取 $\arg\max$ 后不再回传梯度（stop-gradient，实现中用 \texttt{torch.no\_grad} 生成伪标签），$a_w$ 与 $a_s$ 分别为弱增强与强增强。
 
 \begin{table}[H]
 \centering
