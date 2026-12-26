@@ -32,6 +32,8 @@
 \raggedbottom
 
 % 题注：「表 1　标题」「图 1　标题」
+\renewcommand{\figurename}{图}
+\renewcommand{\tablename}{表}
 \DeclareCaptionLabelSeparator{zhspace}{\hspace{1em}}
 \captionsetup{labelsep=zhspace,font=small}
 
@@ -41,6 +43,7 @@
   \centerline{\large\bf 摘\quad 要}%
   \vspace{0.5ex}%
   \begin{quote}%
+  \setlength{\parindent}{2em}%
 }{%
   \end{quote}%
 }
@@ -52,10 +55,7 @@
 
 \title{\textbf{低标注预算下的半监督样本选择：\\RDSS 的课程规模复现与诊断}}
 
-\author{%
-  区颖欣 \quad 黄逸云 \quad 邓晓慧 \\[2pt]
-  华南农业大学\quad 数据科学与大数据技术
-}
+\author{}
 
 \date{}
 
