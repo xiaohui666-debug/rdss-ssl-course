@@ -84,7 +84,7 @@ F\leftarrow\Big(1-\frac{1}{p+1}\Big)F+\frac{1}{p+1}k(x_{p+1},\cdot),
 \end{equation}
 每步只需计算一行核值，因此不必构造 $n\times n$ 的核矩阵。本文把官方实现改写为分块矩阵--向量乘，在 $N=5000$ 子集、$m=250$ 上与官方脚本逐步比对，250/250 步的选择索引序列完全一致。
 
-代表性权重取官方默认值 $\alpha=1-1/\sqrt{m}$，两个预算下分别为 $0.9368$（$m=250$）与 $0.9684$（$m=1000$）。论文另用 $\lambda$ 加权形式给出目标 $\min \mathrm{MMD}^2_k+\lambda S_k$（$S_k$ 为子集内部相似度，原文取 $\lambda=(1-\alpha)/(\alpha m)$，即论文式~(5)）。按式~\eqref{eq:expand} 的 $S_k$ 定义直接展开，两种写法并不等价：对齐 $S_k$ 系数需 $\lambda=(1-\alpha)/\alpha$，与原文取值差 $1/m$ 因子，常数项也对不上，疑为原文笔误。本文直接按式~\eqref{eq:ammd} 的 $\alpha$-MMD 实现，不单独使用 $\lambda$ 这个符号；无论哪种写法，$\lambda$ 权衡的都是代表项与多样性项，两项都在选样阶段，与下游训练的有标注损失无关（无监督损失权重另记作 $\lambda_u$，见本节训练配方）。
+代表性权重取官方默认值 $\alpha=1-1/\sqrt{m}$，两个预算下分别为 $0.9368$（$m=250$）与 $0.9684$（$m=1000$）。论文另用 $\lambda$ 加权形式给出目标 $\min \mathrm{MMD}^2_k+\lambda S_k$，其中 $S_k=\frac{1}{m^2}\sum_{i,j\in T}k(x_i,x_j)$ 为子集内部平均核相似度，原文取 $\lambda=(1-\alpha)/(\alpha m)$（即论文式~(5)）。按该定义直接展开，$\alpha$-MMD 等于 $\alpha\,\mathrm{MMD}^2_k+(1-\alpha)S_k$ 再加一个与 $T$ 无关的常数，因此对齐 $S_k$ 系数应取 $\lambda=(1-\alpha)/\alpha$，与原文的 $(1-\alpha)/(\alpha m)$ 差一个 $1/m$ 因子，疑为原文笔误。本文直接按式~\eqref{eq:ammd} 的 $\alpha$-MMD 实现，不单独使用 $\lambda$ 这个符号；无论哪种写法，$\lambda$ 权衡的都是代表项与多样性项，两项都在选样阶段，与下游训练的有标注损失无关（无监督损失权重另记作 $\lambda_u$，见本节训练配方）。
 
 \subsection{三种选择器}
 
