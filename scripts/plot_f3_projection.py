@@ -8,7 +8,7 @@
 - `f9_duplicate_outlier.pdf`：重复/离群样本分析（离群占比、选中集内部最近邻距离）
 
 三张图共用同一套视觉规范：2×3 或 1×2 的无坐标轴面板、底图按类别着色、
-被选样本用黑心白边点、子图标签在面板下方、预算写在行首。
+被选样本用空心黑圈、子图标签在面板下方、预算写在行首。
 
 面板标签一律用英文：Times 系列没有中文字形，写中文会渲染成方框。
 坐标用 1–99 分位裁剪并各自缩放（非等比），图注中必须写明这一点。
@@ -80,16 +80,19 @@ def draw_background(ax, background: pd.DataFrame, class_cmap) -> None:
         )
 
 
-def draw_selected(ax, chosen: pd.DataFrame) -> None:
+def draw_selected(ax, chosen: pd.DataFrame, budget: int) -> None:
+    # 空心黑圈：比实心黑点容易辨认，又不会把底图盖住；预算越大圈越小，避免糊成一片
+    # 不栅格化：被选样本以矢量叠加在 300 dpi 的底图上，放大印刷也清晰
+    size = 15.0 if budget == 250 else 5.5
     ax.scatter(
         chosen["pc1"],
         chosen["pc2"],
-        s=3.5,
-        facecolor="black",
-        edgecolor="white",
-        linewidths=0.3,
+        s=size,
+        facecolors="none",
+        edgecolors="black",
+        linewidths=0.5,
         zorder=3,
-        rasterized=True,
+        rasterized=False,
     )
 
 
@@ -112,9 +115,9 @@ def set_panel(ax, coords: pd.DataFrame, label: str) -> None:
 
 def save(fig, name: str) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    # 150 dpi：点云是位图嵌入，200 dpi 时单张近 0.9 MB，150 dpi 视觉无损而体积更小
+    # 300 dpi：点云是位图嵌入，150 dpi 时标记发糊，提高到 300 dpi
     for ext in ("pdf", "png"):
-        fig.savefig(OUT / f"{name}.{ext}", dpi=150, bbox_inches="tight")
+        fig.savefig(OUT / f"{name}.{ext}", dpi=300, bbox_inches="tight")
     print(f"saved {OUT / (name + '.pdf')}")
 
 
@@ -137,7 +140,9 @@ def fig_projection(
                 & (selected["budget"] == budget)
                 & (selected["seed"] == 0)
             )
-            draw_selected(ax, by_index.loc[selected.loc[mask, "index"].to_numpy()])
+            draw_selected(
+                ax, by_index.loc[selected.loc[mask, "index"].to_numpy()], budget
+            )
             set_panel(ax, coords, panel_title(row * 3 + col, METHOD_LABELS[method]))
         axes[row][0].text(
             -0.06,
@@ -176,7 +181,7 @@ def fig_alpha(coords: pd.DataFrame, background: pd.DataFrame) -> None:
         for col, (suffix, label) in enumerate(ALPHA_COLUMNS):
             ax = axes[row][col]
             draw_background(ax, background, class_cmap)
-            draw_selected(ax, by_index.loc[load_indices(budget, suffix)])
+            draw_selected(ax, by_index.loc[load_indices(budget, suffix)], budget)
             set_panel(ax, coords, panel_title(row * 3 + col, label))
         axes[row][0].text(
             -0.06,
