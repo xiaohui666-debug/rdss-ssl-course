@@ -138,9 +138,7 @@ def fig_projection(
                 & (selected["budget"] == budget)
                 & (selected["seed"] == 0)
             )
-            draw_selected(
-                ax, by_index.loc[selected.loc[mask, "index"].to_numpy()]
-            )
+            draw_selected(ax, by_index.loc[selected.loc[mask, "index"].to_numpy()])
             set_panel(ax, coords, panel_title(row * 3 + col, METHOD_LABELS[method]))
         axes[row][0].text(
             -0.06,
