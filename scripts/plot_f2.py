@@ -49,7 +49,7 @@ def main():
     ax.set_xticks(range(len(BUDGETS)))
     ax.set_xticklabels([f"m={b}" for b in BUDGETS])
     ax.set_xlim(-0.35, 1.35)
-    ax.set_ylabel("Test accuracy (%)")
+    ax.set_ylabel("测试准确率 (%)")
     ax.set_ylim(83, 90.5)
     # 原论文 Fig. 4 带浅网格，且图例置于坐标区右侧，不压数据点
     ax.grid(True, axis="y", alpha=0.3, lw=0.5)

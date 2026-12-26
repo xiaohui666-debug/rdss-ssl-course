@@ -1,7 +1,8 @@
 """图表的统一视觉规范，对齐原论文（Shao et al., NeurIPS 2024）的图表语言。
 
 原论文的约定（据其 Fig. 1、Fig. 2 与 Table 1）：
-- 正文与图内文字统一 Times 系列衬线体，数学式为 STIX，与 NeurIPS 正文一致；
+- 西文与数字用 Times 系列衬线体，数学式为 STIX，与 NeurIPS 正文一致；
+- 图内说明文字用中文（宋体 SimSun），方法名等专有名词保留英文；
 - 只用红、灰两族颜色，红色专指“本文方法 / 被选中的样本”，其余一律灰阶；
 - 不画网格线，只保留左、下两条坐标轴；
 - 子图标签 (a)(b)(c) 写在每个面板正上方，与简短方法名连写；
@@ -11,7 +12,8 @@
 因此 rcParams 里的 8 pt 就是页面上的 8 pt。脚本按附录 D 的方式从仓库根目录直接运行
 （`python scripts/plot_f1.py`），此时脚本所在目录已在 sys.path 上。
 
-图内一律不写中文字形：Times 系列没有中文字形，写中文会渲染成方框。
+每个字符按候选列表回退到第一个含该字形的字体：西文走 Times New Roman，
+中文字形走宋体（SimSun），二者均随 PDF 以 TrueType 子集嵌入。
 """
 
 from __future__ import annotations
@@ -36,8 +38,7 @@ def apply() -> None:
     """套用统一的 rcParams，脚本主函数第一行调用。"""
     mpl.rcParams.update(
         {
-            "font.family": "serif",
-            "font.serif": ["Times New Roman", "Nimbus Roman", "DejaVu Serif"],
+            "font.family": ["Times New Roman", "SimSun", "DejaVu Serif"],
             "mathtext.fontset": "stix",
             "font.size": 8,
             "axes.titlesize": 9,
@@ -68,6 +69,6 @@ def apply() -> None:
 def panel_title(index: int, label: str) -> str:
     """返回形如「(a) Random」的面板标题，复刻原论文的子图标注方式。
 
-    必须用半角括号：Times 系列没有全角括号的字形，写「（a）」会渲染成方框。
+    括号用半角，与正文引用「图~7(a)」一致；面板文字可以是中文。
     """
     return f"({PANEL_LETTERS[index]}) {label}"
