@@ -4,7 +4,7 @@
 
 \subsection{半监督学习}
 
-半监督学习的目标是在标注稀缺时利用无标注数据提升泛化。主流路线大致有两类：一类是一致性正则，要求模型对同一输入的不同扰动给出稳定预测，代表工作包括 MixMatch~\cite{berthelot2019mixmatch}、ReMixMatch~\cite{berthelot2020remixmatch} 与 UDA~\cite{xie2020unsupervised}；另一类是伪标签自训练，用模型自身的高置信度预测作为无标注样本的目标。FixMatch~\cite{sohn2020fixmatch} 把两者统一成一条简洁损失：只有弱增强预测的最大类概率超过阈值 $\tau$ 时，才用强增强视图上的交叉熵约束模型。后续的 FlexMatch~\cite{zhang2021flexmatch} 与 FreeMatch~\cite{wang2023freematch} 进一步把固定阈值改为随类别或训练进程自适应的阈值，这也是 RDSS 原论文主表使用的两种宿主框架。本文按课程指导书的要求使用 FixMatch，三种选择策略接入完全相同的训练配方，因此方法间差异只来自“选了哪些样本”。
+半监督学习的目标是在标注稀缺时利用无标注数据提升泛化，中文教材对这一框架的系统梳理见周志华~\cite{zhou2016machine} 与李航~\cite{li2019statistical}。主流路线大致有两类：一类是一致性正则，要求模型对同一输入的不同扰动给出稳定预测，代表工作包括 MixMatch~\cite{berthelot2019mixmatch}、ReMixMatch~\cite{berthelot2020remixmatch} 与 UDA~\cite{xie2020unsupervised}；另一类是伪标签自训练，用模型自身的高置信度预测作为无标注样本的目标。FixMatch~\cite{sohn2020fixmatch} 把两者统一成一条简洁损失：只有弱增强预测的最大类概率超过阈值 $\tau$ 时，才用强增强视图上的交叉熵约束模型。后续的 FlexMatch~\cite{zhang2021flexmatch} 与 FreeMatch~\cite{wang2023freematch} 进一步把固定阈值改为随类别或训练进程自适应的阈值，这也是 RDSS 原论文主表使用的两种宿主框架。本文按课程指导书的要求使用 FixMatch，三种选择策略接入完全相同的训练配方，因此方法间差异只来自“选了哪些样本”。
 
 \subsection{主动学习与代表性采样}
 
