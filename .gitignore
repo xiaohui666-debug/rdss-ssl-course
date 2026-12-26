@@ -41,6 +41,7 @@ Thumbs.db
 # LaTeX build artifacts
 paper/build/
 paper/dist/
+paper/out_name.txt
 paper/main.pdf
 paper/main_body.pdf
 paper/figures/*.png

@@ -1,6 +1,6 @@
 \section{与官方实现的偏离总表}\label{app:deviations}
 
-表~\ref{tab:deviations} 汇总本仓库与论文/官方实现之间的全部有意偏离。正文展开影响结论解释的四条（D-08、D-09、D-10、D-14）；两组拓展实验的设定边界另记为 D-15、D-16（详见第~\ref{sec:extensions}~节与第~\ref{sec:limits}~节），其余在此列出，逐条写明原因，便于复核；其中 D-01 为澄清项，不算偏离。
+表~\ref{tab:deviations} 汇总本仓库与论文/官方实现之间的全部有意偏离。正文展开影响结论解释的五条（D-02、D-08、D-09、D-10、D-14）；两组拓展实验的设定边界另记为 D-15、D-16（详见第~\ref{sec:extensions}~节与第~\ref{sec:limits}~节），其余在此列出，逐条写明原因，便于复核；其中 D-01 为澄清项，不算偏离。
 
 \begin{table}[H]
 \centering
@@ -18,9 +18,9 @@ D-03 & 核矩阵 & 构造 $50000^2$ 矩阵 & 分块 GEMV，$O(n)$ 内存 & 避�
 D-04 & 代码结构 & 官方脚本 & 单文件 \texttt{selectors.py} + CLI & 仅结构差异 \\
 D-05 & CLIP 权重 & 随机初始化 & 预训练权重 & 官方脚本未加载权重，特征近乎不随输入变化 \\
 D-06 & 数据下载 & 多伦多大学直链 & 百度云镜像 & 文件 MD5 与官方一致 \\
-D-07 & 运行环境 & CUDA 12.x & torch 2.14.1+cu130 & 前向/反向/显存实测正常 \\
+D-07 & 运行环境 & 未声明 CUDA 版本 & torch 2.14.1+cu130 & 容器环境事实，非算法偏离；前向/反向/显存实测正常，见 \texttt{docs/env.md} \\
 D-08 & 分类骨干 & WRN-28-2 & SmallCNN，1{,}148{,}874 参数 & 绝对精度不可比；方法间排序仍有效 \\
-D-09 & 训练步数 & 正文未给 & $2^{18}=262144$ & 唯一因算力妥协的配方项；末段仍在上升 \\
+D-09 & 训练步数 & 正文未给 & $2^{18}=262144$ & 唯一因算力妥协的配方项；末段已趋平（32 组峰值与末点相差不超过 $0.4$ 点） \\
 D-10 & 半监督框架 & FlexMatch/FreeMatch & FixMatch & 只对照相对趋势，不对照绝对精度 \\
 D-11 & 增强与数据集 & 未描述；含 CIFAR-100 & 无 Cutout；仅 CIFAR-10 & 正则略弱；三方法同步 \\
 D-12 & 无标注池 & 未核对 USB 源码 & 完整训练集（\texttt{full}） & 与 FixMatch 官方口径一致；标签不泄漏 \\
@@ -151,13 +151,28 @@ $1$ & $0.0400$ & $1.48$ & $0.4784$ & $0.4588$ & 21 / 31 \\
 
 {\small
 \begin{verbatim}
-# 1) 选样：随机 / k-center / RDSS
-python -m rdss.cli select --config configs/random_m250.yaml
-python -m rdss.cli select --config configs/kcenter_m250.yaml
-python -m rdss.cli select --config configs/rdss_m250.yaml
+# 0) 前提：数据、特征与 L2 版本（校验值见 data/README.md 与 docs/env.md）
+python -m rdss.cli download-data --config configs/random_m250.yaml
+python -m rdss.cli extract-features --config configs/random_m250.yaml --l2
 
-# 2) 训练：同一配方，只有索引不同
-python -m rdss.cli train --config configs/rdss_m250.yaml
+# 1) 选样：random / k-center 取选择种子 0--2，RDSS 确定性只需一次
+for s in 0 1 2; do
+  for cfg in random_m250 kcenter_m250 random_m1000 kcenter_m1000; do
+    python -m rdss.cli select --config configs/$cfg.yaml --seed $s
+  done
+done
+python -m rdss.cli select --config configs/rdss_m250.yaml
+python -m rdss.cli select --config configs/rdss_m1000.yaml
+
+# 2) 训练：主矩阵 32 组（random/k-center 3 个选择种子 x 2 个训练种子；
+#    RDSS 1 个选择种子 x m250 3 个 / m1000 5 个训练种子）
+python scripts/run_matrix.py --skip-select --seeds 0 1 2 --train-seeds 0 1 \
+    --configs configs/random_m250.yaml configs/kcenter_m250.yaml \
+    configs/random_m1000.yaml configs/kcenter_m1000.yaml
+python scripts/run_matrix.py --skip-select --seeds 0 --train-seeds 0 1 2 \
+    --configs configs/rdss_m250.yaml
+python scripts/run_matrix.py --skip-select --seeds 0 --train-seeds 0 1 2 3 4 \
+    --configs configs/rdss_m1000.yaml
 
 # 3) 主表 T1 与效率表 T3
 python scripts/summarize.py
@@ -171,6 +186,7 @@ python scripts/recipe_table.py
 
 # 6) 图表原料与作图
 python scripts/export_figure_data.py
+python scripts/project_features.py    # 生成 f3_pca_*，图 8--10 的原料
 python scripts/plot_pipeline.py
 python scripts/plot_f1.py
 python scripts/plot_f2.py
@@ -192,3 +208,5 @@ python scripts/summarize_ext.py
 }
 
 正文表~\ref{tab:main}、表~\ref{tab:delta} 来自 \texttt{results/summary.csv}；表~\ref{tab:selection} 来自 \texttt{results/selection\_analysis\_m\{250,1000\}.md}；表~\ref{tab:alpha} 来自 $\alpha$ 消融的 \texttt{metrics.json} 与同种子默认组；表~\ref{tab:efficiency} 来自 \texttt{results/t3\_efficiency.csv}；表~\ref{tab:bias} 来自 \texttt{results/kernel\_bias.json}；逐类召回与混淆矩阵来自 \texttt{results/runs\_err/*\_err/metrics.json} 的 \texttt{final\_eval} 字段；表~\ref{tab:oracle} 与表~\ref{tab:longtail} 来自 \texttt{results\_exp/} 下的 \texttt{metrics.json}，由 \texttt{scripts/summarize\_ext.py} 汇总（按选中集合与训练种子去重计 $n$）。所有图由仓库内脚本生成，未使用截图或手工绘制。
+
+实现位置的对应关系如下，供复核时定位：依赖快照为仓库根目录的 \texttt{requirements-lock.txt}，容器环境记录为 \texttt{docs/env.md}；汇总脚本为 \texttt{scripts/summarize.py}，配方追溯脚本为 \texttt{scripts/recipe\_table.py}，核矩阵稀疏度对照由 \texttt{scripts/verify\_official\_parity.py} 输出；每次运行的指标记录为 \texttt{metrics.json}，误差分析产物在 \texttt{results/runs\_err/}，配方追溯表为 \texttt{results/t6\_recipe.csv}。
