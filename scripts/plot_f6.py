@@ -57,7 +57,7 @@ def main():
     ax.set_yscale("log")
     ax.set_xticks(range(len(BUDGETS)))
     ax.set_xticklabels([f"m={b}" for b in BUDGETS])
-    ax.set_ylabel("Selection time (s)")
+    ax.set_ylabel("选样耗时 (s)")
     ax.set_ylim(0.004, 1200)
     # 图例放到坐标区上方，避免压住 m=250 一侧的三组点
     ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3)

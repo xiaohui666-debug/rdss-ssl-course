@@ -53,10 +53,10 @@ def main():
         ax.set_yticks(range(10))
         if ax is axes[0]:
             ax.set_yticklabels(CLASSES, fontsize=8)
-            ax.set_ylabel("True class")
+            ax.set_ylabel("真实类别")
         else:
             ax.set_yticklabels([])
-        ax.set_xlabel("Predicted class")
+        ax.set_xlabel("预测类别")
 
         for i in range(10):
             value = normalized[i, i]
@@ -70,7 +70,7 @@ def main():
                 color="white" if value > 0.55 else "black",
             )
 
-    fig.colorbar(im, ax=axes, shrink=0.85, pad=0.02, label="Row-normalized")
+    fig.colorbar(im, ax=axes, shrink=0.85, pad=0.02, label="行归一化比例")
 
     OUT.mkdir(parents=True, exist_ok=True)
     for ext in ("pdf", "png"):

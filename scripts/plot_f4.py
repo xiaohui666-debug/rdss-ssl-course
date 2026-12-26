@@ -42,7 +42,7 @@ def main():
         ax.set_xticklabels(labels)
         ax.set_title(panel_title(index, f"m={budget}"))
 
-    axes[0].set_ylabel("Samples per class")
+    axes[0].set_ylabel("每类样本数")
     fig.tight_layout(pad=0.4)
 
     OUT.mkdir(parents=True, exist_ok=True)

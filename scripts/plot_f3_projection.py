@@ -8,9 +8,9 @@
 - `f9_duplicate_outlier.pdf`：重复/离群样本分析（离群占比、选中集内部最近邻距离）
 
 三张图共用同一套视觉规范：2×3 或 1×2 的无坐标轴面板、底图按类别着色、
-被选样本用空心黑圈、子图标签在面板下方、预算写在行首。
+被选样本用实心黑点、子图标签在面板下方、预算写在行首。
 
-面板标签一律用英文：Times 系列没有中文字形，写中文会渲染成方框。
+图内说明文字用中文（宋体回退），方法名等专有名词保留英文。
 坐标用 1–99 分位裁剪并各自缩放（非等比），图注中必须写明这一点。
 """
 
@@ -33,7 +33,7 @@ OUT = ROOT / "paper" / "figures"
 METHODS = ["random", "kcenter", "rdss"]
 BUDGETS = [250, 1000]
 # (索引文件后缀, 面板标签)：α=0 / 官方默认（无后缀）/ α=1
-ALPHA_COLUMNS = [("a0", "alpha=0"), (None, "alpha=default"), ("a1", "alpha=1")]
+ALPHA_COLUMNS = [("a0", "α=0"), (None, "α=默认"), ("a1", "α=1")]
 BG_SAMPLE = 15000
 SEED = 0
 
@@ -80,19 +80,17 @@ def draw_background(ax, background: pd.DataFrame, class_cmap) -> None:
         )
 
 
-def draw_selected(ax, chosen: pd.DataFrame, budget: int) -> None:
-    # 空心黑圈：比实心黑点容易辨认，又不会把底图盖住；预算越大圈越小，避免糊成一片
-    # 不栅格化：被选样本以矢量叠加在 300 dpi 的底图上，放大印刷也清晰
-    size = 15.0 if budget == 250 else 5.5
+def draw_selected(ax, chosen: pd.DataFrame) -> None:
+    # 实心黑点（白描边压住底图）：与全文「黑点 = 被选样本」口径一致
     ax.scatter(
         chosen["pc1"],
         chosen["pc2"],
-        s=size,
-        facecolors="none",
-        edgecolors="black",
-        linewidths=0.5,
+        s=3.5,
+        facecolor="black",
+        edgecolor="white",
+        linewidths=0.3,
         zorder=3,
-        rasterized=False,
+        rasterized=True,
     )
 
 
@@ -140,9 +138,7 @@ def fig_projection(
                 & (selected["budget"] == budget)
                 & (selected["seed"] == 0)
             )
-            draw_selected(
-                ax, by_index.loc[selected.loc[mask, "index"].to_numpy()], budget
-            )
+            draw_selected(ax, by_index.loc[selected.loc[mask, "index"].to_numpy()])
             set_panel(ax, coords, panel_title(row * 3 + col, METHOD_LABELS[method]))
         axes[row][0].text(
             -0.06,
@@ -158,9 +154,9 @@ def fig_projection(
     fig.text(
         0.5,
         0.005,
-        f"PCA of CLIP features: PC1 {var1:.1f}% / PC2 {var2:.1f}%; "
-        f"background = {BG_SAMPLE} pool samples by class "
-        f"(axes scaled independently), black = selected",
+        f"CLIP 特征的 PCA：PC1 {var1:.1f}%、PC2 {var2:.1f}%；"
+        f"底图为 {BG_SAMPLE} 个池样本（按类别着色），"
+        f"黑点为被选样本；两轴非等比缩放",
         ha="center",
         va="bottom",
         fontsize=7,
@@ -181,7 +177,7 @@ def fig_alpha(coords: pd.DataFrame, background: pd.DataFrame) -> None:
         for col, (suffix, label) in enumerate(ALPHA_COLUMNS):
             ax = axes[row][col]
             draw_background(ax, background, class_cmap)
-            draw_selected(ax, by_index.loc[load_indices(budget, suffix)], budget)
+            draw_selected(ax, by_index.loc[load_indices(budget, suffix)])
             set_panel(ax, coords, panel_title(row * 3 + col, label))
         axes[row][0].text(
             -0.06,
@@ -197,9 +193,9 @@ def fig_alpha(coords: pd.DataFrame, background: pd.DataFrame) -> None:
     fig.text(
         0.5,
         0.005,
-        f"PCA of CLIP features: PC1 {var1:.1f}% / PC2 {var2:.1f}%; "
-        f"background = {BG_SAMPLE} pool samples by class "
-        f"(axes scaled independently), black = selected",
+        f"CLIP 特征的 PCA：PC1 {var1:.1f}%、PC2 {var2:.1f}%；"
+        f"底图为 {BG_SAMPLE} 个池样本（按类别着色），"
+        f"黑点为被选样本；两轴非等比缩放",
         ha="center",
         va="bottom",
         fontsize=7,
@@ -250,10 +246,10 @@ def fig_duplicate_outlier() -> None:
 
     colors = [plt.get_cmap("Greys")(0.45), plt.get_cmap("Greys")(0.75), "#C0392B"]
     panels = [
-        ("(a) selected-set NN distance", "Median NN distance", "nn"),
+        ("(a) 选中集内部最近邻距离", "最近邻距离中位数", "nn"),
         (
-            "(b) pool coverage distance",
-            "Median coverage distance (lower is better)",
+            "(b) 池覆盖距离",
+            "覆盖距离中位数（越小越好）",
             "cov",
         ),
     ]

@@ -8,19 +8,19 @@ from plot_style import RED, apply
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "paper" / "figures"
 
-BOX_WIDTH = 17
+BOX_WIDTH = 17.8
 BOX_HEIGHT = 11
 BOX_BOTTOM = 9
-CENTERS = [9, 29.5, 50, 70.5, 91]
+CENTERS = [8.9, 29.45, 50, 70.55, 91.1]
 NEUTRAL = {"face": "#F7F7F7", "edge": "#8C8C8C"}
 ACCENT = {"face": "#F6DDD8", "edge": RED}
 
 STAGES = [
-    ("Pool", ["CIFAR-10", "50k images"], False),
-    ("CLIP", ["ViT-B/32", "768-d, L2"], False),
-    ("Select", ["s = c − αμ", "m=250/1k"], True),
-    ("FixMatch", ["SmallCNN", "2^18 steps"], False),
-    ("Evaluate", ["CIFAR-10", "test set"], False),
+    ("未标注池", ["CIFAR-10", "5 万张"], False),
+    ("CLIP 特征", ["ViT-B/32", "768 维，L2"], False),
+    ("选择", ["s = F − αμ", "m=250/1000"], True),
+    ("FixMatch 训练", ["SmallCNN", "2¹⁸ 步"], False),
+    ("评估", ["CIFAR-10", "测试集"], False),
 ]
 
 
@@ -84,7 +84,7 @@ def main():
     ax.text(
         50,
         6.4,
-        "α=0 drops representativeness; α=1 drops diversity.",
+        "α=0 去掉代表性项；α=1 去掉多样性项。",
         ha="center",
         va="center",
         fontsize=8,
@@ -92,7 +92,7 @@ def main():
     ax.text(
         50,
         3.8,
-        "λ = (1−α)/(αm) rewrites the MMD + λS objective as α-MMD.",
+        "λ = (1−α)/α 时，MMD + λS 与 α-MMD 等价。",
         ha="center",
         va="center",
         fontsize=8,
@@ -100,7 +100,7 @@ def main():
     ax.text(
         50,
         1.4,
-        "μ(x) is a kernel density, not a hyperparameter.",
+        "μ(x) 是核密度，不是超参数。",
         ha="center",
         va="center",
         fontsize=8,

@@ -54,7 +54,7 @@ def main():
                 linewidth=0,
             )
         ax.set_title(panel_title(index, METHOD_LABELS[key]))
-        ax.set_xlabel("Step")
+        ax.set_xlabel("训练步数")
         ax.set_xlim(0, 262144)
         ax.xaxis.set_major_locator(MultipleLocator(100000))
         ax.xaxis.set_major_formatter(
@@ -65,7 +65,7 @@ def main():
         Line2D([], [], color=GREY_DARK, linestyle=BUDGET_STYLES[b], label=f"m={b}")
         for b in BUDGETS
     ]
-    axes[0].set_ylabel("Accuracy (%)")
+    axes[0].set_ylabel("准确率 (%)")
     axes[0].set_ylim(0, 100)
     axes[0].legend(handles=handles, loc="lower right")
     fig.tight_layout(pad=0.4)
