@@ -2,11 +2,11 @@
 
 \subsection{主结果}\label{sec:main}
 
-表~\ref{tab:main} 给出两个预算下三种方法的最终测试准确率与 Macro-F1，表~\ref{tab:delta} 给出相对随机选择的变化。两表均由 \texttt{scripts/summarize.py} 从 32 份 \texttt{metrics.json} 生成，不经手工转录。
+表~\ref{tab:main} 给出两个预算下三种方法的最终测试准确率与 Macro-F1（\%，均值 $\pm$ 标准差），每列最优加粗、次优加下划线；各方法的训练种子数不同，见第~\ref{sec:setup}~节。表~\ref{tab:delta} 给出相对随机选择的变化。两表均由 \texttt{scripts/summarize.py} 从 32 份 \texttt{metrics.json} 生成，不经手工转录。
 
 \begin{table}[H]
 \centering
-\caption{三种选择方法在 CIFAR-10 上的测试准确率与 Macro-F1（\%，均值 $\pm$ 标准差）。每列最优加粗、次优加下划线；各方法的训练种子数不同，见第~\ref{sec:setup}~节}
+\caption{三种方法的测试准确率与 Macro-F1}
 \label{tab:main}
 \small
 \begin{tabular}{lcccc}
@@ -65,11 +65,11 @@ $m=1000$ & $-0.49$ & $-0.58$ \\
 
 \subsection{选择端分析}\label{sec:selection}
 
-本节用五个诊断量比较三种选择器，标签只用于事后评估，不参与选择。表~\ref{tab:selection} 中两个预算分开列，跨预算的数值不可直接比较：预算越大，随机抽样越接近总体，TV 与池覆盖的期望本身就会变化，只能在同一个预算内比较方法。
+本节用五个诊断量比较三种选择器，标签只用于事后评估，不参与选择。表~\ref{tab:selection} 中两个预算分开列，跨预算的数值不可直接比较：预算越大，随机抽样越接近总体，TV 与池覆盖的期望本身就会变化，只能在同一个预算内比较方法。表中指标均在 L2 归一化的全池（$50000$ 点）特征上计算；TV、失衡比与池覆盖越小越好，选中集 NN 越大越好，同一预算内最优加粗；每类最少/最多为跨 3 个选择种子的极值包络，RDSS 为确定性选样，三个选择种子对应同一组索引。
 
 \begin{table}[htbp]
 \centering
-\caption{选择质量诊断（L2 特征空间，全池 $50000$ 点）。TV、失衡比与池覆盖越小越好，选中集 NN 越大越好；同一预算内最优加粗。每类最少/最多为跨 3 个选择种子的极值包络；RDSS 为确定性选样，三个选择种子对应同一组索引}
+\caption{选择质量诊断}
 \label{tab:selection}
 \footnotesize
 \setlength{\tabcolsep}{2pt}
@@ -107,11 +107,11 @@ $m=1000$ & $-0.49$ & $-0.58$ \\
 
 \subsection{机制讨论：$\alpha$ 消融与核密度偏置}\label{sec:mechanism}
 
-本节回答两个问题：为什么 $\alpha\to1$ 在大预算上为正、在小预算上为负；为什么 $\alpha=0$ 在小预算上代价很大、在大预算上却只是持平。所有 $\alpha$ 消融运行在独立副本上完成，代码锚点为 \texttt{a5e22cd}，与主矩阵的 \texttt{b0f4417} 不同；表~\ref{tab:alpha} 的配对基线引自主矩阵同种子组，两锚点不同，因此差值只用于同种子的机制诊断，不当作独立复现。附录图~\ref{fig:alpha_projection} 把三个 $\alpha$ 取值的选样结果画在特征空间平面上，可以直观看到 $\alpha=0$ 的点散到簇外、$\alpha=1$ 的点向最大的几个簇收缩。
+本节回答两个问题：为什么 $\alpha\to1$ 在大预算上为正、在小预算上为负；为什么 $\alpha=0$ 在小预算上代价很大、在大预算上却只是持平。所有 $\alpha$ 消融运行在独立副本上完成，代码锚点为 \texttt{a5e22cd}，与主矩阵的 \texttt{b0f4417} 不同；表~\ref{tab:alpha} 的配对基线引自主矩阵同种子组，两锚点不同，因此差值只用于同种子的机制诊断，不当作独立复现。表~\ref{tab:alpha} 给出两个端点的配对结果：默认 $\alpha=1-1/\sqrt{m}$（$m=250$ 为 $0.9368$，$m=1000$ 为 $0.9684$），默认行取自主矩阵同种子组，配对差值只用训练种子 $0$--$2$。附录图~\ref{fig:alpha_projection} 把三个 $\alpha$ 取值的选样结果画在特征空间平面上，可以直观看到 $\alpha=0$ 的点散到簇外、$\alpha=1$ 的点向最大的几个簇收缩。
 
 \begin{table}[H]
 \centering
-\caption{$\alpha$ 消融，与同种子默认组配对比较。默认 $\alpha=1-1/\sqrt{m}$（$m=250$ 为 $0.9368$，$m=1000$ 为 $0.9684$）；默认行取自主矩阵同种子组，配对差值只用训练种子 $0$--$2$}
+\caption{$\alpha$ 消融与配对比较}
 \label{tab:alpha}
 \footnotesize
 \setlength{\tabcolsep}{2pt}
@@ -142,11 +142,11 @@ $m=1000$ & $-0.49$ & $-0.58$ \\
 
 \textbf{大预算：$\alpha\to1$ 稳健为正，$\alpha=0$ 仅持平。} $m=1000$ 上，$\alpha=1$ 的三颗种子为 $89.33$、$89.36$、$88.92$，相对同种子默认全为正（$+0.77$、$+0.86$、$+0.14$），均值 $+0.59$；$\alpha=0$ 为 $89.12$、$88.94$、$88.77$，第三颗已经归零（$-0.01$），均值 $+0.33$，只能算“持平或微正”。也就是说，符号翻转只发生在 $\alpha\to1$ 一侧：小预算上去掉多样性小幅变差，大预算上反而小幅变好；$\alpha=0$ 在两侧都没有稳定正收益（$m=1000$ 仅 $+0.33$，第三颗种子已归零）。“$\alpha$ 应随预算上调”仍是一个假设，本文只做了两个端点加一个插值点，没有做训练端的 $\alpha$ 扫描，不能写成“$\alpha$ 反转已被证实”或“$\alpha$ 越大越好”。
 
-\textbf{核密度偏置随预算摊薄。} 用 RDSS 的核均值 $\mu(x)$（$\gamma=0.5$、L2 特征、全池）度量选中集的“典型性”，结果见表~\ref{tab:bias}。RDSS 选中集的 $\mu$ 均值比随机低 $2.1\%$（$m=250$）与 $1.1\%$（$m=1000$），10 分位低得更多。这说明 RDSS 相对随机更偏向密度稍低的样本，即“挑稀有样本”的偏置；预算翻四倍后，这一偏置被摊薄约一半。与此同时，$m=1000$ 时 RDSS 与随机的选择端指标已经几乎齐平（TV $0.0260$ 对 $0.0333$、选中集 NN $0.4478$ 对 $0.4259$、池覆盖 $0.4318$ 对 $0.4267$），两者索引重叠只有 $13/1000$——实例换了一批，配方没换，剩下的差更像那批实例本身的抽样差异。
+\textbf{核密度偏置随预算摊薄。} 用 RDSS 的核均值 $\mu(x)$（$\gamma=0.5$、L2 特征、全池）度量选中集的“典型性”，结果见表~\ref{tab:bias}；表中 Random 取选择种子 0，RDSS 为确定性选样。RDSS 选中集的 $\mu$ 均值比随机低 $2.1\%$（$m=250$）与 $1.1\%$（$m=1000$），10 分位低得更多。这说明 RDSS 相对随机更偏向密度稍低的样本，即“挑稀有样本”的偏置；预算翻四倍后，这一偏置被摊薄约一半。与此同时，$m=1000$ 时 RDSS 与随机的选择端指标已经几乎齐平（TV $0.0260$ 对 $0.0333$、选中集 NN $0.4478$ 对 $0.4259$、池覆盖 $0.4318$ 对 $0.4267$），两者索引重叠只有 $13/1000$——实例换了一批，配方没换，剩下的差更像那批实例本身的抽样差异。
 
 \begin{table}[H]
 \centering
-\caption{选中集核密度 $\mu$ 的均值与 10 分位（$\gamma=0.5$，L2 特征，全池）。Random 取选择种子 0，RDSS 为确定性选样}
+\caption{选中集核密度的均值与 10 分位}
 \label{tab:bias}
 \small
 \begin{tabular}{llccc}
@@ -166,11 +166,11 @@ $m=1000$ & $-0.49$ & $-0.58$ \\
 
 \subsection{效率分析}\label{sec:efficiency}
 
-表~\ref{tab:efficiency} 汇总选样与训练开销。选样耗时取三个选择种子的均值，训练耗时与单步耗时来自各 run 的 \texttt{train\_seconds}。
+表~\ref{tab:efficiency} 汇总单卡 RTX 3090 24 GB 上的选样与训练开销：Random 与 k-center 的选样耗时为三个选择种子的均值，RDSS 为确定性选样，其 $\pm$ 为三次计时重复的标准差；训练耗时与单步耗时来自各 run 的 \texttt{train\_seconds}。
 
 \begin{table}[H]
 \centering
-\caption{选样与训练开销（单卡 RTX 3090 24 GB）。Random 与 k-center 的选样耗时为三个选择种子的均值；RDSS 为确定性选样，其 $\pm$ 为三次计时重复的标准差}
+\caption{选样与训练开销}
 \label{tab:efficiency}
 \small
 \setlength{\tabcolsep}{4pt}
@@ -220,7 +220,7 @@ $m=1000$ & $-0.49$ & $-0.58$ \\
 
 \begin{table}[htbp]
 \centering
-\caption{标签知情对照：每类均匀 25 张（$m=250$），3 个选择种子各配 1 个训练种子}
+\caption{标签知情对照}
 \label{tab:oracle}
 \small
 \begin{tabular}{lcc}
@@ -236,7 +236,7 @@ oracle（每类均匀） & $85.76 \pm 0.47$ & $85.66 \pm 0.46$ \\
 
 \begin{table}[htbp]
 \centering
-\caption{长尾池（$\rho=100$，12408 张，$m=250$）。RDSS 选样确定性，三个选择种子选出同一集合，有效 $n=1$；各行 $n$ 不同，未标最优}
+\caption{长尾池上的测试结果}
 \label{tab:longtail}
 \small
 \begin{tabular}{lccc}

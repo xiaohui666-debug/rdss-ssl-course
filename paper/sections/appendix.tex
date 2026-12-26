@@ -1,10 +1,10 @@
 \section{与官方实现的偏离总表}\label{app:deviations}
 
-表~\ref{tab:deviations} 汇总本仓库与论文/官方实现之间的全部有意偏离。正文展开影响结论解释的四条（D-08、D-09、D-10、D-14）；两组拓展实验的设定边界另记为 D-15、D-16（详见第~\ref{sec:extensions}~节与第~\ref{sec:limits}~节），其余在此列出，逐条写明原因，便于复核。
+表~\ref{tab:deviations} 汇总本仓库与论文/官方实现之间的全部有意偏离。正文展开影响结论解释的四条（D-08、D-09、D-10、D-14）；两组拓展实验的设定边界另记为 D-15、D-16（详见第~\ref{sec:extensions}~节与第~\ref{sec:limits}~节），其余在此列出，逐条写明原因，便于复核；其中 D-01 为澄清项，不算偏离。
 
 \begin{table}[H]
 \centering
-\caption{与官方实现的偏离（D-01 为澄清项，不是偏离）}
+\caption{与官方实现的偏离}
 \label{tab:deviations}
 \footnotesize
 \setlength{\tabcolsep}{3pt}
@@ -34,11 +34,11 @@ D-16 & 长尾池（拓展） & CIFAR-10 均衡训练池 & 失衡比 $\rho=100$ �
 
 \section{逐类召回与混淆结构}
 
-表~\ref{tab:perclass} 给出三组误差分析运行的逐类召回，表~\ref{tab:confusion} 给出每组按行归一化后最大的六个非对角混淆方向，图~\ref{fig:confusion} 是同一批运行的行归一化混淆矩阵：行为真值、列为预测，对角标注各类的召回率，三列从左到右依次为 Random、k-center、RDSS。三组均为 $m=250$、选择种子 0、训练种子 0，各一次运行，只作方向性参考。
+表~\ref{tab:perclass} 给出三组误差分析运行的逐类召回率（\%），表~\ref{tab:confusion} 给出每组按行归一化后最大的六个非对角混淆方向（\%），图~\ref{fig:confusion} 是同一批运行的行归一化混淆矩阵：行为真值、列为预测，对角标注各类的召回率，三列从左到右依次为 Random、k-center、RDSS。三组均为 $m=250$、选择种子 0、训练种子 0，各一次运行，只作方向性参考。
 
 \begin{table}[H]
 \centering
-\caption{逐类召回率（\%，$m=250$，各方法单次运行）}
+\caption{逐类召回率（\%）}
 \label{tab:perclass}
 \small
 \begin{tabular}{lccc}
@@ -63,7 +63,7 @@ truck & $93.5$ & $93.6$ & $94.2$ \\
 
 \begin{table}[H]
 \centering
-\caption{按行归一化后最大的六个非对角混淆方向（\%，$m=250$，单次运行）}
+\caption{六个最大的非对角混淆方向（\%）}
 \label{tab:confusion}
 \small
 \setlength{\tabcolsep}{4pt}
@@ -107,7 +107,7 @@ cat$\to$deer $4.5$ & bird$\to$airplane $6.5$ & airplane$\to$ship $4.7$ \\
 
 \begin{table}[H]
 \centering
-\caption{$m=250$ 上 $\alpha$ 极值的选择端指标}
+\caption{$\alpha$ 极值的选择端指标}
 \label{tab:alpha_select}
 \small
 \begin{tabular}{lccccc}

@@ -100,7 +100,7 @@ x_{p+1}=\arg\max_{x\in P\setminus T_p}\ \min_{x_i\in T_p}\|\varphi(x)-\varphi(x_
 
 \begin{table}[H]
 \centering
-\caption{三种选择器的规则、复杂度与实测选样耗时}
+\caption{三种选择器对比}
 \label{tab:selectors}
 \small
 \setlength{\tabcolsep}{4pt}
@@ -117,7 +117,7 @@ RDSS & $\arg\min\,[F-\alpha\mu]$ & $O(n^2d+mnd)$ & $120.72$ / $276.17$ \\
 
 \subsection{FixMatch 训练配方}
 
-所有方法、所有预算共用同一份配方，运行时只有选中的索引不同。表~\ref{tab:recipe} 列出全部超参。总损失为
+所有方法、所有预算共用同一份配方（全部 32 组主矩阵运行一致），运行时只有选中的索引不同。表~\ref{tab:recipe} 列出全部超参。总损失为
 \begin{equation}
 \mathcal{L}=\mathcal{L}_s+\lambda_u\mathcal{L}_u,\qquad
 \mathcal{L}_u=\mathbb{E}\big[\bm{1}(\max q\ge\tau)\cdot \mathrm{CE}\big(p(y\mid a_s(u)),\hat{q}\big)\big],
@@ -126,7 +126,7 @@ RDSS & $\arg\min\,[F-\alpha\mu]$ & $O(n^2d+mnd)$ & $120.72$ / $276.17$ \\
 
 \begin{table}[H]
 \centering
-\caption{FixMatch 训练配方（全部 32 组主矩阵运行一致）}
+\caption{FixMatch 训练配方}
 \label{tab:recipe}
 \small
 \begin{tabular}{>{\raggedright\arraybackslash}p{0.24\linewidth}>{\raggedright\arraybackslash}p{0.66\linewidth}}
