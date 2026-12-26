@@ -2,14 +2,18 @@
 
 用法（在仓库根目录）：
     python paper/build.py
+    PAPER_OUT_NAME="姓名-学号.pdf" python paper/build.py   # 指定成品名
 
 产物：
     paper/build/main.pdf          正文（不含封面）
-    paper/dist/<学号-姓名>.pdf     最终交付（第 1 页为封面）
+    paper/dist/<成品名>.pdf        最终交付（第 1 页为封面），默认 paper.pdf
+
+成品含姓名与学号，不入库（.gitignore 已排除 paper/dist/）。
 """
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -21,7 +25,7 @@ ROOT = PAPER.parent
 BUILD = PAPER / "build"
 DIST = PAPER / "dist"
 COVER = ROOT / "assets" / "cover.pdf"
-OUT_NAME = "区颖欣202425330217-黄逸云202425330210-邓晓慧202425330207.pdf"
+OUT_NAME = os.environ.get("PAPER_OUT_NAME", "paper.pdf")
 
 
 def compile_body() -> Path:
