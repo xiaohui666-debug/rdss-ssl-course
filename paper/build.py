@@ -47,9 +47,16 @@ def compile_body() -> Path:
 
 def splice(body: Path) -> Path:
     DIST.mkdir(parents=True, exist_ok=True)
+    cover = pymupdf.open(COVER)
+    body_doc = pymupdf.open(body)
     output = pymupdf.open()
-    output.insert_pdf(pymupdf.open(COVER))
-    output.insert_pdf(pymupdf.open(body))
+    output.insert_pdf(cover)
+    output.insert_pdf(body_doc)
+    # insert_pdf 只搬页面、不搬大纲，这里补上：正文书签页码整体后移封面页数
+    offset = cover.page_count
+    toc = [[1, "封面", 1]]
+    toc += [[lvl, title, page + offset] for lvl, title, page in body_doc.get_toc()]
+    output.set_toc(toc)
     target = DIST / OUT_NAME
     output.save(target)
     print(f"正文页数：{pymupdf.open(body).page_count}")

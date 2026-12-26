@@ -6,8 +6,14 @@
 \usepackage[UTF8,scheme=plain]{ctex}
 \PassOptionsToPackage{numbers,compress}{natbib}
 \usepackage[final]{neurips_2024}
+% 模板把正文西文设为 ptm（Times），但 XeLaTeX 的 TU 编码下 ptm 不可用，
+% 会被静默替换成 Latin Modern；显式指定 Times，与图内字体保持一致
+\setmainfont{Times New Roman}
 \usepackage{geometry}
-\geometry{a4paper}
+\geometry{a4paper, hmargin=3.5cm, vmargin=3.4cm}
+% 模板在 \AtBeginDocument 里用 \newgeometry 把版面改回 letter 尺寸（top=1in），
+% 在其后再覆盖一次，使上下边距对称
+\AtBeginDocument{\newgeometry{hmargin=3.5cm, vmargin=3.4cm}}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{array}
@@ -25,6 +31,8 @@
 \usepackage{indentfirst}
 \setlength{\parindent}{2em}
 \setlength{\parskip}{0pt}
+% 模板默认行距 10pt/11pt（1.1 倍），对中文偏挤；按中文排版惯例改为 1.25 倍
+\linespread{1.25}
 \renewcommand{\refname}{参考文献}
 
 \hyphenpenalty=10000
