@@ -43,7 +43,7 @@ def main():
             lw=1,
             label=METHOD_LABELS[key],
         )
-        for xi, value in zip(x, sub["select_seconds_mean"]):
+        for xi, value in zip(x, sub["select_seconds_mean"], strict=False):
             ax.annotate(
                 fmt(value),
                 (xi, value),

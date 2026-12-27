@@ -241,7 +241,7 @@ def main(argv: list[str] | None = None) -> int:
     print()
 
     fig, axes = plt.subplots(1, 3, figsize=(13.8, 5.3))
-    for ax, k in zip(axes, METHOD_ORDER):
+    for ax, k in zip(axes, METHOD_ORDER, strict=False):
         m = report["methods"][k]
         draw(
             ax,

@@ -18,6 +18,40 @@ def test_small_cnn_forward_and_backward() -> None:
     assert model.classifier.weight.grad is not None
 
 
+def test_collect_predictions_keeps_order_and_dtype() -> None:
+    """逐样本预测按 loader 顺序返回，并与真实标签一一对应。"""
+    torch = pytest.importorskip("torch")
+    from rdss.fixmatch import _collect_predictions
+
+    class ThresholdModel(torch.nn.Module):
+        """均值大于 0 判为第 1 类，否则判为第 0 类。"""
+
+        def forward(self, inputs):
+            score = inputs.mean(dim=(1, 2, 3))
+            return torch.stack([-score, score], dim=1)
+
+    features = torch.tensor(
+        [
+            [[[1.0, 1.0], [1.0, 1.0]]] * 3,
+            [[[-1.0, -1.0], [-1.0, -1.0]]] * 3,
+            [[[1.0, 1.0], [1.0, 1.0]]] * 3,
+            [[[-1.0, -1.0], [-1.0, -1.0]]] * 3,
+        ]
+    )
+    labels = torch.tensor([1, 0, 1, 0])
+    loader = torch.utils.data.DataLoader(
+        torch.utils.data.TensorDataset(features, labels), batch_size=2
+    )
+
+    predicted, expected = _collect_predictions(
+        ThresholdModel(), loader, torch.device("cpu")
+    )
+
+    assert predicted.dtype == np.int64
+    assert predicted.tolist() == [1, 0, 1, 0]
+    assert expected.tolist() == [1, 0, 1, 0]
+
+
 def test_clip_transform_matches_official_input_shape() -> None:
     """官方预处理只有 Resize(224) + ToTensor，不裁剪也不归一化。"""
     pytest.importorskip("torchvision")

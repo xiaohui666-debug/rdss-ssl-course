@@ -73,6 +73,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="最终评估额外输出混淆矩阵与每类召回率（默认只输出 acc / macro F1）",
     )
+    train.add_argument(
+        "--save-preds",
+        action="store_true",
+        help="把测试集逐样本预测保存为 run 目录的 predictions.npy（默认不保存）",
+    )
 
     return parser
 
@@ -242,6 +247,7 @@ def _train(
     seed_train: int,
     device: str,
     save_model: bool = False,
+    save_preds: bool = False,
     detailed_eval: bool = False,
 ) -> None:
     from rdss.fixmatch import run_fixmatch
@@ -261,6 +267,9 @@ def _train(
     model_path = None
     if save_model:
         model_path = _run_dir(config, seed_select, seed_train) / "model.pt"
+    preds_path = None
+    if save_preds:
+        preds_path = _run_dir(config, seed_select, seed_train) / "predictions.npy"
 
     started = time.time()
     metrics = run_fixmatch(
@@ -275,6 +284,7 @@ def _train(
         device_name=device,
         num_classes=config.num_classes,
         save_model_path=model_path,
+        save_preds_path=preds_path,
         detailed_eval=detailed_eval,
     )
     metrics["selection_seconds"] = selection_seconds
@@ -377,6 +387,7 @@ def main(argv: list[str] | None = None) -> int:
             train_seed,
             args.device,
             save_model=args.save_model,
+            save_preds=args.save_preds,
             detailed_eval=args.detailed_eval,
         )
     return 0

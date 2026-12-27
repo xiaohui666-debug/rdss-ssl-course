@@ -30,7 +30,7 @@ def main():
     # 颜色编码方法、线型编码预算：一个面板一种方法，避免颜色同时表达两件事
     fig, axes = plt.subplots(1, 3, figsize=(5.3, 2.2), sharex=True, sharey=True)
 
-    for index, (ax, key) in enumerate(zip(axes, METHODS)):
+    for index, (ax, key) in enumerate(zip(axes, METHODS, strict=False)):
         for budget in BUDGETS:
             sub = df[(df["method"] == key) & (df["budget"] == budget)]
             if sub.empty:

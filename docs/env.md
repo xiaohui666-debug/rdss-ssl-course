@@ -37,9 +37,19 @@
 > 驱动版本 580.105.08 满足 CUDA 13 的要求，已实测卷积前向/反向、`Resize` 与
 > 特征抽取全部正常。该偏离需同步记录到 `docs/course_deviations.md`。
 
-## 3. 显存配额（HAMI 实测）
+## 3. 显存配额与训练峰值
 
-依次分配 2/4/8/12/16/20 GB 均成功，未触发 OOM，HAtomI 未对单进程施加额外限制。
+HAMI 配额实测：依次分配 2/4/8/12/16/20 GB 均成功，未触发 OOM，HAMI-core 未对单进程施加额外限制。
+
+训练峰值由训练器自己记录：`run_fixmatch` 在 GPU 上训练开始前调用
+`torch.cuda.reset_peak_memory_stats`，训练结束后把
+`torch.cuda.max_memory_allocated` 换算成 MiB 写入运行记录的
+`peak_memory_mb` 字段，与 `train_seconds`、`selection_seconds` 一并落盘。
+主矩阵的 32 组运行早于该字段加入，因此没有历史值；要补齐某组的峰值，
+在容器内用同一配置重跑该组即可，命令与记录位置见 `README.md`「复现记录」。
+
+GPU 原始信息由 `nvidia-smi` 采集，第 1 节表格即由其整理；原始输出尚未随仓库归档，
+需要时在容器内重新执行上面的命令即可复现。
 
 ## 4. 网络与镜像
 
