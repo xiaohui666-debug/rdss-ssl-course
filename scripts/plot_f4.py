@@ -18,7 +18,7 @@ def main():
     df = pd.read_csv(DATA)
     fig, axes = plt.subplots(1, 2, figsize=(5.3, 2.4))
 
-    for index, (ax, budget) in enumerate(zip(axes, BUDGETS)):
+    for index, (ax, budget) in enumerate(zip(axes, BUDGETS, strict=False)):
         data, labels, colors = [], [], []
         for key in METHODS:
             sub = df[(df["budget"] == budget) & (df["method"] == key)]
@@ -32,7 +32,7 @@ def main():
             widths=0.55,
             medianprops={"color": "black", "lw": 1},
         )
-        for patch, color in zip(boxes["boxes"], colors):
+        for patch, color in zip(boxes["boxes"], colors, strict=False):
             patch.set_facecolor(color)
             patch.set_alpha(0.45)
             patch.set_edgecolor(color)

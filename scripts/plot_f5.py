@@ -35,7 +35,7 @@ def main():
     fig, axes = plt.subplots(1, 3, figsize=(5.3, 3.0), constrained_layout=True)
 
     im = None
-    for index, (ax, (experiment, label)) in enumerate(zip(axes, ORDER)):
+    for index, (ax, (experiment, label)) in enumerate(zip(axes, ORDER, strict=False)):
         sub = df[df["experiment"] == experiment]
         matrix = (
             sub.pivot(index="true_class", columns="pred_class", values="count")

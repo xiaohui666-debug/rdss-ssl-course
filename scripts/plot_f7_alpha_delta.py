@@ -91,7 +91,7 @@ def main() -> None:
             capthick=0.8,
             zorder=3,
         )
-        for xi, mi, si in zip(xs, mean[:, ai], sd[:, ai]):
+        for xi, mi, si in zip(xs, mean[:, ai], sd[:, ai], strict=False):
             if mi >= 0:
                 y = mi + si + 0.25
                 va = "bottom"

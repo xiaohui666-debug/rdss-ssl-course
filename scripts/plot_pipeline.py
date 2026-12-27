@@ -64,10 +64,10 @@ def main():
     ax.set_ylim(0, 30)
     ax.axis("off")
 
-    for center, (title, lines, accent) in zip(CENTERS, STAGES):
+    for center, (title, lines, accent) in zip(CENTERS, STAGES, strict=False):
         add_box(ax, center, title, lines, accent)
 
-    for left, right in zip(CENTERS[:-1], CENTERS[1:]):
+    for left, right in zip(CENTERS[:-1], CENTERS[1:], strict=False):
         ax.add_patch(
             FancyArrowPatch(
                 (left + BOX_WIDTH / 2 + 0.4, BOX_BOTTOM + BOX_HEIGHT / 2),

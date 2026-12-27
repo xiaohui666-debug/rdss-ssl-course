@@ -255,14 +255,14 @@ def fig_duplicate_outlier() -> None:
     ]
     fig, axes = plt.subplots(1, 2, figsize=(5.5, 2.4))
     width = 0.26
-    for ax, (title, ylabel, key) in zip(axes, panels):
+    for ax, (title, ylabel, key) in zip(axes, panels, strict=False):
         for index, method in enumerate(METHODS):
             xs = [i + (index - 1) * width for i in range(len(BUDGETS))]
             vals = [rows[(method, b)][key] for b in BUDGETS]
             ax.bar(
                 xs, vals, width=width, color=colors[index], label=METHOD_LABELS[method]
             )
-            for x, value in zip(xs, vals):
+            for x, value in zip(xs, vals, strict=False):
                 ax.annotate(
                     f"{value:.2f}",
                     (x, value),
