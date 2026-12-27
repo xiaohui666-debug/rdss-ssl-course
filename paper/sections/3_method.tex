@@ -1,6 +1,6 @@
 \section{方法}\label{sec:method}
 
-本节给出符号与问题定义、RDSS 的选择目标与贪心求解，以及三种选择器与共用的训练配方。图~\ref{fig:pipeline} 是全文的流程总览：一个固定的未标注池先经过冻结的 CLIP 抽取器变成特征矩阵，选择器只在这个矩阵上挑出 $m$ 个索引，被选中的样本取回标签后与无标注池一起送入同一套 FixMatch 训练，最终只在官方测试集上评估一次。
+本节依次说明符号与问题定义、RDSS 的选择目标及其贪心求解，以及三种选择器和共用的训练配方。图~\ref{fig:pipeline} 给出整体流程：固定的未标注池先由冻结的 CLIP 特征抽取器转换为特征矩阵，选择器仅在该矩阵上选出 $m$ 个样本索引；被选样本取得标签后，与无标注池共同用于同一套 FixMatch 训练，最终仅在官方测试集上评估一次。
 
 \begin{figure}[htbp]
 \centering
@@ -11,17 +11,17 @@
 
 \subsection{问题定义与符号}
 
-设未标注池为 $P=\{x_1,\dots,x_n\}\subset\mathbb{R}^{D}$，$n=50000$（CIFAR-10 训练集），标注预算为 $m\in\{250,1000\}$。样本选择的任务是：在不使用任何标签的前提下，从 $P$ 中挑出子集 $T\subset P$、$|T|=m$，只对 $T$ 中的样本索取标签，再以 $T$ 为有标注集、$P$ 为无标注池训练下游半监督模型。选择器只看到特征，看不到标签；标签只在训练与事后诊断阶段出现。
+设未标注池为 $P=\{x_1,\dots,x_n\}\subset\mathbb{R}^{D}$，其中 $n=50000$（CIFAR-10 训练集），标注预算为 $m\in\{250,1000\}$。样本选择的任务是在不使用标签的条件下，从 $P$ 中选出子集 $T\subset P$、$|T|=m$，仅获取 $T$ 中样本的标签，再以 $T$ 为有标注集、$P$ 为无标注池训练下游半监督模型。选择器只能访问特征而不能访问标签；标签仅用于模型训练和事后诊断。
 
 特征由冻结的 CLIP ViT-B/32~\cite{radford2021learning} 抽取，取 \texttt{pooler\_output} 的 $768$ 维，并按行做 L2 归一化，记为 $\varphi(x)\in\mathbb{R}^{768}$，$\|\varphi(x)\|_2=1$。在单位球特征上定义高斯核
 \begin{equation}
 k(x,y)=\exp\!\big(-\gamma\|\varphi(x)-\varphi(y)\|^2\big),\qquad \gamma=0.5 .
 \end{equation}
-记 $\mathcal{H}$ 为对应再生核希尔伯特空间、$\psi$ 为核 $k$ 诱导的特征映射（$\langle\psi(x),\psi(y)\rangle_{\mathcal{H}}=k(x,y)$；$\varphi$ 仍只表示 $768$ 维 CLIP 特征），$\mu_Q=\frac{1}{|Q|}\sum_{x\in Q}\psi(x)$ 为集合 $Q$ 的均值嵌入，两个分布之间的最大均值差异为
+记 $\mathcal{H}$ 为对应的再生核希尔伯特空间，$\psi$ 为核 $k$ 诱导的特征映射，满足 $\langle\psi(x),\psi(y)\rangle_{\mathcal{H}}=k(x,y)$；$\varphi$ 仍专指 $768$ 维 CLIP 特征。令 $\mu_Q=\frac{1}{|Q|}\sum_{x\in Q}\psi(x)$ 为集合 $Q$ 的均值嵌入，则两个分布之间的最大均值差异为
 \begin{equation}
 \mathrm{MMD}_k^2(Q,R)=\|\mu_Q-\mu_R\|_{\mathcal{H}}^2 .
 \end{equation}
-表~\ref{tab:notation} 汇总全文符号。三种选择器共用同一份特征与同一套划分协议，唯一差别是选择规则本身，因此后续精度差异可以归因于“选了哪些样本”。
+表~\ref{tab:notation} 汇总全文符号。三种选择器共用同一份特征与同一套划分协议，差别仅在选择规则，因此后续精度差异可归因于入选样本的不同。
 
 \begin{table}[H]
 \centering
@@ -46,7 +46,7 @@ $\tau$ & FixMatch 伪标签置信度阈值，$\tau=0.95$ \\
 
 \subsection{RDSS 的选择目标}\label{sec:objective}
 
-RDSS 的核心观察是：好的子集应当同时“像整体”且“不重复”。前者用子集与池的分布距离刻画，后者用子集内部的平均核相似度刻画。把两者按权重 $\alpha$ 合成，得到 $\alpha$-MMD 目标
+RDSS 的基本思想是使入选子集同时具备较好的代表性与较低的内部冗余。前者以子集和全池之间的分布距离度量，后者以子集内部的平均核相似度度量。按权重 $\alpha$ 将二者合并，得到 $\alpha$-MMD 目标
 \begin{equation}
 J_\alpha(T)=\big\|\mu_T-\alpha\,\mu_P\big\|_{\mathcal{H}}^2 ,
 \label{eq:ammd}
@@ -58,45 +58,45 @@ J_\alpha(T)=\underbrace{\frac{1}{m^2}\sum_{i,j\in T}k(x_i,x_j)}_{\text{子集内
 +\frac{\alpha^2}{n^2}\sum_{i,j\in P}k(x_i,x_j).
 \label{eq:expand}
 \end{equation}
-第三项与 $T$ 无关，可视为常数。记
+第三项不依赖 $T$，可视为常数。记
 \begin{equation}
 \mu(x)=\frac{1}{n}\sum_{j\in P\setminus\{x\}}k(x,x_j),\qquad
 F_T(x)=\frac{1}{|T|}\sum_{x_i\in T}k(x,x_i),
 \end{equation}
-则 $\mu(x)$ 衡量候选点在全池中的密度与典型性，$F_T(x)$ 衡量它与已选集合的冗余度（$\mu$ 的求和跳过 $j=x$ 一项，与官方 \texttt{khsample} 及本文实现一致；若含自项 $k(x,x)=1$，只会给所有候选平移同一常数 $1/n$，不改变 $\arg\min$），式~\eqref{eq:expand} 可写成
+其中，$\mu(x)$ 衡量候选点在全池中的密度与典型性，$F_T(x)$ 衡量其与已选集合的冗余程度。$\mu$ 的求和不含 $j=x$ 的自项，与官方 \texttt{khsample} 及本文实现一致；若计入 $k(x,x)=1$，所有候选的得分只会平移同一常数 $1/n$，不改变 $\arg\min$。于是，式~\eqref{eq:expand} 可写成
 \begin{equation}
 J_\alpha(T)=\frac{1}{m^2}\sum_{i,j\in T}k(x_i,x_j)-\frac{2\alpha}{m}\sum_{x_i\in T}\mu(x_i)+\text{const}.
 \end{equation}
-最小化 $J_\alpha$ 等价于“压低子集内部相似度、抬高所选点的平均典型性”这一对相互竞争的诉求，$\alpha$ 是两者的兑换率。
+最小化 $J_\alpha$ 需要在降低子集内部相似度与提高所选样本平均典型性之间取得平衡，$\alpha$ 控制两项的相对权重。
 
-直接求解式~\eqref{eq:ammd} 是组合优化问题，RDSS 采用修正的 Frank--Wolfe 贪心。设第 $p$ 步已选集合为 $T_p$，加入候选 $x$ 引起的目标增量为
+直接求解式~\eqref{eq:ammd} 属于组合优化问题，RDSS 采用修正的 Frank--Wolfe 贪心算法。设第 $p$ 步的已选集合为 $T_p$，加入候选 $x$ 后目标函数的增量为
 \begin{equation}
 \Delta(x)=\frac{2pF_{T_p}(x)+1}{m^2}-\frac{2\alpha}{m}\mu(x).
 \end{equation}
-乘以 $m^2/2$、再除以 $m$，得 $(p/m)F_{T_p}(x)-\alpha\mu(x)+1/(2m)$。在最后一步 $p=m$ 时 $p/m=1$，常数项在 $\arg\min$ 中可忽略，贪心规则化为
+将上式乘以 $m^2/2$ 再除以 $m$，可得 $(p/m)F_{T_p}(x)-\alpha\mu(x)+1/(2m)$。最后一步 $p=m$ 时，$p/m=1$，常数项不影响 $\arg\min$，贪心规则因而化为
 \begin{equation}
 x_{p+1}=\arg\min_{x\in P\setminus T_p}\big[F_{T_p}(x)-\alpha\,\mu(x)\big].
 \label{eq:greedy}
 \end{equation}
-官方实现从第一步起就采用式~\eqref{eq:greedy}（$F$ 的系数恒为 $1$）。若严格保留增量 $\Delta(x)$ 中的系数 $p/m$，早期 $p$ 小、冗余项权重低，会更强调代表性；官方实现去掉了这一 $p/m$ 折扣，因此早期反而比精确的 Frank--Wolfe 步更强调去冗余，直到最后一步 $p=m$ 两者才一致。工程上 $F$ 可用滑动平均增量维护，
+官方实现从第一步起即采用式~\eqref{eq:greedy}，其中 $F$ 的系数恒为 $1$。若严格保留增量 $\Delta(x)$ 中的 $p/m$ 系数，早期冗余项的权重较低，代表性项的作用更强；官方实现省略了这一折扣，因此早期比精确的 Frank--Wolfe 步更重视去冗余，直到 $p=m$ 时二者才一致。实现上，$F$ 可通过滑动平均增量更新：
 \begin{equation}
 F\leftarrow\Big(1-\frac{1}{p+1}\Big)F+\frac{1}{p+1}k(x_{p+1},\cdot),
 \end{equation}
-每步只需计算一行核值，因此不必构造 $n\times n$ 的核矩阵。本文把官方实现改写为分块矩阵--向量乘，在 $N=5000$ 子集、$m=250$ 上与官方脚本逐步比对，250/250 步的选择索引序列完全一致。
+每一步仅需计算一行核值，无需构造完整的 $n\times n$ 核矩阵。本文将官方实现改写为分块矩阵--向量乘法，并在 $N=5000$ 的子集、$m=250$ 的设置下与官方脚本逐步比对，250 个选择索引全部一致。
 
-代表性权重取官方默认值 $\alpha=1-1/\sqrt{m}$，两个预算下分别为 $0.9368$（$m=250$）与 $0.9684$（$m=1000$）。论文另用 $\lambda$ 加权形式给出目标 $\min \mathrm{MMD}^2_k+\lambda S_k$，其中 $S_k=\frac{1}{m^2}\sum_{i,j\in T}k(x_i,x_j)$ 为子集内部平均核相似度，原文取 $\lambda=(1-\alpha)/(\alpha m)$（即论文式~(5)）。按该定义直接展开，$\alpha$-MMD 等于 $\alpha\,\mathrm{MMD}^2_k+(1-\alpha)S_k$ 再加一个与 $T$ 无关的常数，因此对齐 $S_k$ 系数应取 $\lambda=(1-\alpha)/\alpha$，与原文的 $(1-\alpha)/(\alpha m)$ 差一个 $1/m$ 因子，疑为原文笔误。本文直接按式~\eqref{eq:ammd} 的 $\alpha$-MMD 实现，不单独使用 $\lambda$ 这个符号；无论哪种写法，$\lambda$ 权衡的都是代表项与多样性项，两项都在选样阶段，与下游训练的有标注损失无关（无监督损失权重另记作 $\lambda_u$，见本节训练配方）。
+代表性权重取官方默认值 $\alpha=1-1/\sqrt{m}$，两个预算下分别为 $0.9368$（$m=250$）与 $0.9684$（$m=1000$）。论文还以 $\lambda$ 加权形式给出目标 $\min \mathrm{MMD}^2_k+\lambda S_k$，其中 $S_k=\frac{1}{m^2}\sum_{i,j\in T}k(x_i,x_j)$ 为子集内部平均核相似度，原文取 $\lambda=(1-\alpha)/(\alpha m)$，即论文式~(5)。按该定义展开，$\alpha$-MMD 等于 $\alpha\,\mathrm{MMD}^2_k+(1-\alpha)S_k$ 再加一个与 $T$ 无关的常数。若要使 $S_k$ 的系数一致，应取 $\lambda=(1-\alpha)/\alpha$，与原文相差一个 $1/m$ 因子，本文推测该处可能为原文笔误。本文直接按式~\eqref{eq:ammd} 的 $\alpha$-MMD 实现，不单独使用 $\lambda$ 符号。无论采用哪种写法，该权重均用于平衡代表性项与多样性项，二者都只作用于选样阶段，与下游训练的有标注损失无关；无监督损失权重另记作 $\lambda_u$，见本节训练配方。
 
 \subsection{三种选择器}
 
-\textbf{随机选择}按选择种子从池中无放回均匀抽样，复杂度 $O(m)$，全程不读取特征。它既是最低基线，也是本文的零假设：若某种选择器不能稳定超过随机，就说明“选哪些样本”在此设置下并不重要。
+随机选择按选择种子从池中无放回均匀抽样，复杂度为 $O(m)$，全过程不使用特征。它是最基本的性能参照：若某种选择器不能稳定超过随机选择，则在该设置下尚无证据表明样本选择带来了增益。
 
-\textbf{k-center} 采用最远优先贪心：先随机取一个种子点，随后每步选择到已选集合最小距离最大的点，
+k-center 采用最远优先贪心：先随机选取一个初始点，随后每一步选择与已选集合最小距离最大的候选点，
 \begin{equation}
 x_{p+1}=\arg\max_{x\in P\setminus T_p}\ \min_{x_i\in T_p}\|\varphi(x)-\varphi(x_i)\| .
 \end{equation}
-它只追求几何覆盖，不考虑局部密度与类别配比，复杂度 $O(mnd)$。它代表“纯多样性”这一端，可用来检验“只把点撒开是否足够”。
+该规则仅追求几何覆盖，不考虑局部密度与类别配比，复杂度为 $O(mnd)$。它代表仅强调多样性的一端，可用于检验单纯扩大几何分散程度是否足以改善训练结果。
 
-\textbf{RDSS} 按式~\eqref{eq:greedy} 每步选 $F-\alpha\mu$ 最小的点，是前两者的折中：$\mu$ 项把点拉向稠密区域，$F$ 项把点推离已选集合。$\mu$ 需一次全池核和，按分块计算为 $O(n^2d)$ 时间、$O(n)$ 额外内存；贪心的 $m$ 步各需一行核值，计 $O(mnd)$。表~\ref{tab:selectors} 汇总三者的规则、复杂度与实测选择耗时（三个选择种子均值，$m=250$/$m=1000$）。
+RDSS 按式~\eqref{eq:greedy} 在每一步选择 $F-\alpha\mu$ 最小的点，在两种倾向之间折中：$\mu$ 项提高稠密区域样本的优先级，$F$ 项则降低与已选集合相似样本的优先级。$\mu$ 需要计算一次全池核和，采用分块计算时的时间复杂度为 $O(n^2d)$，额外内存为 $O(n)$；贪心的 $m$ 步各需计算一行核值，复杂度为 $O(mnd)$。表~\ref{tab:selectors} 汇总三者的规则、复杂度与实测选样耗时，耗时为三个选择种子的均值，依次对应 $m=250$ 与 $m=1000$。
 
 \begin{table}[H]
 \centering
@@ -149,4 +149,4 @@ Cutout & 不使用 \\
 \end{tabular}
 \end{table}
 
-四个关键超参（$\tau$、$\mu$、学习率、步数）在全部 32 组运行的运行记录中逐条比对，完全一致，配方追溯表附带同质性自检（见附录~\ref{app:deviations}）。这一条是单变量对照的前提：既然配方只有一个取值，方法间的精度差就只能归因于划分。
+四个关键超参（$\tau$、$\mu$、学习率、步数）在全部 32 组主实验的运行记录中逐项核对且完全一致，配方追溯表另附同质性自检（见附录~\ref{app:deviations}）。配方统一是单变量对照的前提：在训练条件一致时，方法间的精度差异可归因于选择方法所产生的样本划分。
