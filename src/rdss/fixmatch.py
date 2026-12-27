@@ -159,6 +159,25 @@ def _worker_init(worker_id: int) -> None:
     random.seed(worker_seed)
 
 
+def _collect_predictions(
+    model: nn.Module,
+    loader: DataLoader,
+    device: torch.device,
+) -> tuple[NDArray[np.int64], NDArray[np.int64]]:
+    """逐样本收集预测类别与真实类别，保持测试集原始顺序。"""
+    model.eval()
+    predictions = []
+    targets = []
+    with torch.no_grad():
+        for inputs, batch_targets in loader:
+            logits = model(inputs.to(device))
+            predictions.append(logits.argmax(dim=1).cpu())
+            targets.append(batch_targets.cpu())
+    predicted = torch.cat(predictions).numpy().astype(np.int64)
+    expected = torch.cat(targets).numpy().astype(np.int64)
+    return predicted, expected
+
+
 def evaluate_metrics(
     model: nn.Module,
     loader: DataLoader,
@@ -194,15 +213,7 @@ def evaluate_detailed(
     :func:`evaluate_metrics`，避免把 10x10 混淆矩阵写进每个 history 点。
     """
     model.eval()
-    predictions = []
-    targets = []
-    with torch.no_grad():
-        for inputs, batch_targets in loader:
-            logits = model(inputs.to(device))
-            predictions.append(logits.argmax(dim=1).cpu())
-            targets.append(batch_targets.cpu())
-    predicted = torch.cat(predictions).numpy().astype(np.int64)
-    expected = torch.cat(targets).numpy().astype(np.int64)
+    predicted, expected = _collect_predictions(model, loader, device)
     return {
         "test_accuracy": accuracy(expected, predicted),
         "macro_f1": macro_f1(expected, predicted, num_classes),
@@ -226,6 +237,7 @@ def run_fixmatch(
     device_name: str = "cuda",
     num_classes: int = 10,
     save_model_path: Path | None = None,
+    save_preds_path: Path | None = None,
     detailed_eval: bool = False,
 ) -> dict[str, Any]:
     """训练 FixMatch 并返回测试集指标。
@@ -236,12 +248,18 @@ def run_fixmatch(
     ``pseudo_label_accuracy``，不参与训练过程。
 
     ``final_eval`` 与 ``model_path`` 只在开启 ``detailed_eval`` /
-    ``save_model_path`` 时出现，用于模型端误差分析；默认关闭，主矩阵的
-    ``metrics.json`` 结构与既有结果保持逐字段一致。
+    ``save_model_path`` 时出现，用于模型端误差分析；``predictions_path`` 只在
+    开启 ``save_preds_path`` 时出现，把测试集逐样本预测写成 ``.npy``。默认全部
+    关闭，主矩阵的 ``metrics.json`` 结构与既有结果保持逐字段一致。
+
+    ``peak_memory_mb`` 在 GPU 上恒为必填字段，取整个训练过程的
+    ``torch.cuda.max_memory_allocated`` 峰值；CPU 运行下不写该字段。
     """
     if device_name == "cuda" and not torch.cuda.is_available():
         device_name = "cpu"
     device = torch.device(device_name)
+    if device.type == "cuda":
+        torch.cuda.reset_peak_memory_stats(device)
     seed_everything(seed)
 
     weak, strong, evaluate_transform = _build_transforms()
@@ -419,6 +437,18 @@ def run_fixmatch(
         save_model_path.parent.mkdir(parents=True, exist_ok=True)
         torch.save(model.state_dict(), save_model_path)
         extras["model_path"] = str(save_model_path)
+
+    if save_preds_path is not None:
+        predicted, expected = _collect_predictions(model, test_loader, device)
+        save_preds_path.parent.mkdir(parents=True, exist_ok=True)
+        np.save(save_preds_path, predicted)
+        np.save(save_preds_path.with_name("test_labels.npy"), expected)
+        extras["predictions_path"] = str(save_preds_path)
+
+    if device.type == "cuda":
+        extras["peak_memory_mb"] = round(
+            torch.cuda.max_memory_allocated(device) / 2**20, 1
+        )
 
     return {
         "test_accuracy": final_accuracy,
