@@ -39,9 +39,15 @@
 ├── docs/experiments.md           # 实验记录
 ├── docs/env.md                   # 容器环境与依赖版本
 ├── docs/course_deviations.md     # 与官方/指导书的偏离记录
-├── results/                      # 主矩阵：索引、汇总表、运行指标
-├── results_ablate/               # α 消融运行（独立副本）
-├── results_err/                  # 误差分析运行（逐类召回与混淆矩阵）
+├── results/
+│   ├── runs/                     # 主矩阵 32 组正式运行的 metrics.json（含 history；另含 2 组探路/探针）
+│   ├── runs_ablate/              # α 消融运行（13 组）
+│   ├── runs_err/                 # 误差分析运行（逐类召回与混淆矩阵）
+│   ├── indices/                  # 选样索引（含 selection_seconds）
+│   ├── summary.{csv,md}          # 主表（scripts/summarize.py 生成）
+│   ├── t3_efficiency.{csv,md}    # 效率表（scripts/efficiency_table.py 生成）
+│   ├── t6_recipe.{csv,md}        # 配方追溯表（scripts/recipe_table.py 生成）
+│   └── selection_analysis_m*.{md,json}  # 选择端诊断（scripts/analyze_selection.py 生成）
 ├── results_exp/                  # 拓展实验：oracle 与长尾池
 ├── scripts/
 │   ├── run_matrix.py             # 批量选样与训练
@@ -50,8 +56,13 @@
 │   ├── analyze_selection.py      # 选择端诊断
 │   ├── efficiency_table.py       # 效率表
 │   ├── recipe_table.py           # 配方追溯表
+│   ├── export_figure_data.py     # 导出 F1/F4/F5 绘图原料
 │   ├── make_longtail_pool.py     # 生成长尾候选池
-│   └── plot_*.py                 # 图表脚本（f1–f6、f3_projection 等）
+│   └── plot_*.py                 # 绘图脚本：pipeline/f1–f7，f3_projection 一次产 f3/f8/f9
+├── paper/
+│   ├── main.tex、ref.bib、sections/   # 论文源码
+│   ├── figures/                  # 10 张图（f0–f9，由 scripts/plot_*.py 生成）
+│   └── build.py                  # xelatex 编译正文并拼接封面，产物写入 paper/dist/
 ├── src/rdss/
 │   ├── cli.py
 │   ├── config.py
@@ -159,6 +170,55 @@ python scripts/summarize.py
 ```
 
 生成 `results/summary.csv` 和 `results/summary.md`。主表只能由脚本从原始 `metrics.json` 生成。
+
+## 全流程复现（主表 → 图表 → 论文）
+
+依赖分两层：训练环境见 `requirements-lock.txt`；绘图与论文构建另需 `matplotlib`、`pandas`、`pymupdf`
+（`pip install matplotlib pandas pymupdf`）、TeX Live（`latexmk` + `xelatex`）以及系统字体 Times New Roman 与 SimSun。
+
+仓库已入库全部原始 `metrics.json`、选样索引与绘图原料，**无需 GPU** 即可重建所有汇总表、10 张图和论文：
+
+```powershell
+# 1. 汇总表
+python scripts/summarize.py
+python scripts/efficiency_table.py
+python scripts/recipe_table.py
+python scripts/summarize_ext.py
+
+# 2. 绘图（图 0–图 9 共 10 个 PDF，输出到 paper/figures/）
+python scripts/export_figure_data.py
+python scripts/plot_pipeline.py
+python scripts/plot_f1.py
+python scripts/plot_f2.py
+python scripts/plot_f3_projection.py
+python scripts/plot_f4.py
+python scripts/plot_f5.py
+python scripts/plot_f6.py
+python scripts/plot_f7_alpha_delta.py
+
+# 3. 论文：xelatex 编译正文 + 第 1 页拼接课程封面
+$env:PAPER_OUT_NAME = "区颖欣202425330217-黄逸云202425330210-邓晓慧202425330207.pdf"
+python paper/build.py
+```
+
+选择端诊断（`results/selection_analysis_m{250,1000}.{md,json}`）另需本地特征文件，重跑方式见 `scripts/analyze_selection.py` 文件头：
+
+```powershell
+$env:PYTHONPATH = "src"
+python scripts/analyze_selection.py --budget 250 --out results/selection_analysis_m250.md
+python scripts/analyze_selection.py --budget 1000 --out results/selection_analysis_m1000.md
+```
+
+预期产出：
+
+- `results/summary.csv`、`results/summary.md`：6 行（2 预算 × 3 方法），数值与下方「主要结果」表逐项一致；
+- `results/t3_efficiency.{csv,md}`、`results/t6_recipe.{csv,md}`、`results_exp/summary_ext.{csv,md}`；
+- `paper/figures/` 下 10 个 PDF：`f0_pipeline` … `f9_duplicate_outlier`；
+- `paper/dist/区颖欣202425330217-黄逸云202425330210-邓晓慧202425330207.pdf`：终端打印
+  `正文页数：25`、`成品页数：26`（1 页封面 + 25 页正文），共 35 条书签。
+
+从零重练（需 GPU）按「快速开始」抽一组或「批量实验」跑主矩阵（单组约 90 分钟，RTX 3090），再做上面的汇总与绘图。
+`results/figures/data/f3_pca_*.{csv,json}` 为投影图原料，由 `scripts/project_features.py` 用特征文件生成，已随仓库提交。
 
 ## 测试与代码检查
 
