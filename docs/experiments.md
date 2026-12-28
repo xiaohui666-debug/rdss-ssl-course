@@ -30,7 +30,7 @@
 | k-center | 13.4967 | 13.1472 | 13.1045 | 13.2495 | 最远点贪心 |
 | RDSS | 132.2240 | 115.0741 | 114.8753 | 120.7245 | 分块 GKHR，`block_size=2048` |
 
-选样耗时由索引文件中的 `selection_seconds` 记录，可直接复核。训练结果待乙补充。
+选样耗时由索引文件中的 `selection_seconds` 记录，可直接复核。对应 FixMatch 训练结果见 `results/summary.md`（由 `scripts/summarize.py` 从 `results/runs/*/metrics.json` 汇总）。
 
 ### 选样诊断
 

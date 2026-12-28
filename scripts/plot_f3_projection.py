@@ -155,7 +155,7 @@ def fig_projection(
         0.5,
         0.005,
         f"CLIP 特征的 PCA：PC1 {var1:.1f}%、PC2 {var2:.1f}%；"
-        f"底图为 {BG_SAMPLE} 个池样本（按类别着色），"
+        f"底图为 {BG_SAMPLE} 个池样本，按类别着色，"
         f"黑点为被选样本；两轴非等比缩放",
         ha="center",
         va="bottom",
@@ -194,7 +194,7 @@ def fig_alpha(coords: pd.DataFrame, background: pd.DataFrame) -> None:
         0.5,
         0.005,
         f"CLIP 特征的 PCA：PC1 {var1:.1f}%、PC2 {var2:.1f}%；"
-        f"底图为 {BG_SAMPLE} 个池样本（按类别着色），"
+        f"底图为 {BG_SAMPLE} 个池样本，按类别着色，"
         f"黑点为被选样本；两轴非等比缩放",
         ha="center",
         va="bottom",
@@ -249,7 +249,7 @@ def fig_duplicate_outlier() -> None:
         ("(a) 选中集内部最近邻距离", "最近邻距离中位数", "nn"),
         (
             "(b) 池覆盖距离",
-            "覆盖距离中位数（越小越好）",
+            "覆盖距离中位数，越小越好",
             "cov",
         ),
     ]
