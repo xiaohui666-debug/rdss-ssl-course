@@ -61,7 +61,8 @@ def main():
     # 宽度固定为版心宽度，插入时不缩放，图内 8 pt 即页面上的 8 pt
     fig, ax = plt.subplots(figsize=(5.5, 2.3))
     ax.set_xlim(0, 100)
-    ax.set_ylim(0, 30)
+    # 顶部只留一行左右的白边，避免流程图在正文段落下方显得空了很大一截
+    ax.set_ylim(0, 20.5)
     ax.axis("off")
 
     for center, (title, lines, accent) in zip(CENTERS, STAGES, strict=False):

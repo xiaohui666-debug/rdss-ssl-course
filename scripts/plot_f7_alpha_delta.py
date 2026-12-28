@@ -107,7 +107,7 @@ def main() -> None:
     ax.set_xlim(-0.55, len(BUDGETS) - 0.45)
     ax.set_ylim(-8.8, 3.2)
     ax.set_yticks(range(-8, 3, 2))
-    ax.set_ylabel("相对默认的准确率差（百分点）")
+    ax.set_ylabel("相对默认的准确率差，百分点")
     ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2)
     fig.tight_layout(pad=0.3)
 
