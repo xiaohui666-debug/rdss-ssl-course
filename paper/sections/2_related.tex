@@ -1,10 +1,10 @@
 \section{相关工作}
 
-本文的研究涉及半监督学习、主动学习与样本选择三个方向。以下按方法思路梳理相关工作，并说明其与本文的联系。
+本文涉及半监督学习、主动学习与样本选择三个方向。
 
 \subsection{半监督学习}
 
-半监督学习旨在标注稀缺时利用无标注数据提升泛化能力，周志华~\cite{zhou2016machine} 与李航~\cite{li2019statistical} 的教材对此有系统梳理。主流方法大体分为两类。一致性正则要求模型对同一输入的不同扰动给出稳定预测，代表工作包括 MixMatch~\cite{berthelot2019mixmatch}、ReMixMatch~\cite{berthelot2020remixmatch} 与 UDA~\cite{xie2020unsupervised}；伪标签自训练则以模型自身的高置信度预测作为无标注样本的学习目标。FixMatch~\cite{sohn2020fixmatch} 将两者统一为一个简洁的损失：仅当弱增强预测的最大类概率超过阈值 $\tau$ 时，才使用强增强视图上的交叉熵约束模型。FlexMatch~\cite{zhang2021flexmatch} 与 FreeMatch~\cite{wang2023freematch} 进一步将固定阈值改为随类别或训练进程调整的自适应阈值，二者也是 RDSS 原论文主表采用的宿主框架。本文统一以 FixMatch 为宿主，三种选择策略使用完全相同的训练配方，因此方法间差异仅来自入选样本的不同。
+半监督学习旨在标注稀缺时利用无标注数据提升泛化能力，周志华~\cite{zhou2016machine} 与李航~\cite{li2019statistical} 的教材对此有系统梳理。主流方法大体分为两类。一致性正则要求模型对同一输入的不同扰动给出稳定预测，代表工作包括 MixMatch~\cite{berthelot2019mixmatch}、ReMixMatch~\cite{berthelot2020remixmatch} 与 UDA~\cite{xie2020unsupervised}；伪标签自训练则以模型自身的高置信度预测作为无标注样本的学习目标。FixMatch~\cite{sohn2020fixmatch} 把两者统一在同一个损失里：当弱增强预测的最大类概率超过阈值 $\tau$ 时，用强增强视图上的交叉熵约束模型。FlexMatch~\cite{zhang2021flexmatch} 与 FreeMatch~\cite{wang2023freematch} 进一步将固定阈值改为随类别或训练进程调整的自适应阈值，二者也是 RDSS 原论文主表采用的宿主框架。本文统一以 FixMatch 为宿主，三种选择策略使用相同的训练配置，因此方法间差异仅来自入选样本的不同。
 
 \subsection{主动学习与代表性采样}
 
@@ -12,4 +12,4 @@
 
 \subsection{半监督场景下的样本选择}
 
-在半监督场景下系统考察待标注样本选择的研究相对较少。RDSS~\cite{shao2024enhancing} 是其中较直接的代表：它将子集与全池的 MMD 作为代表性项，将子集内部平均核相似度作为多样性项，以 $\alpha$ 加权后采用贪心算法求解。RDSS 原论文的对照基线是 k-Means，本文实现的是 k-center，二者并不相同。前者优化簇内方差，结果依赖簇数与初始化；后者优化最大覆盖半径。因此，本文仅将 k-center 用作方向性对照，不与原论文数值逐项比较。本文与原论文在骨干网络、训练框架、步数、特征预处理及预算上的差异集中列于第~\ref{sec:setup}~节与附录~\ref{app:deviations}，以便判断结论的适用范围。
+在半监督场景下系统考察待标注样本选择的研究相对较少。RDSS~\cite{shao2024enhancing} 是其中较直接的代表：它将子集与全池的 MMD 作为代表性项，将子集内部平均核相似度作为多样性项，以 $\alpha$ 加权后采用贪心算法求解。RDSS 原论文的对照基线是 k-Means，本文实现的是 k-center：前者优化簇内方差，结果依赖簇数与初始化；后者优化最大覆盖半径。因此，本文仅将 k-center 用作方向性对照，不与原论文数值逐项比较。本文与原论文在骨干网络、训练框架、步数、特征预处理及预算上的差异集中列于第~\ref{sec:setup}~节与附录~\ref{app:deviations}，以便判断结论的适用范围。

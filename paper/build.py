@@ -17,6 +17,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+from datetime import datetime
 from pathlib import Path
 
 import pymupdf
@@ -70,6 +71,22 @@ def splice(body: Path) -> Path:
     toc = [[1, "封面", 1]]
     toc += [[lvl, title, page + offset] for lvl, title, page in body_doc.get_toc()]
     output.set_toc(toc)
+    # 写入 PDF 元数据：正文由 XeLaTeX 编译、封面与正文由 PyMuPDF 合并
+    now = datetime.now().astimezone()
+    tz = now.strftime("%z")
+    pdf_date = now.strftime("D:%Y%m%d%H%M%S") + tz[:3] + "'" + tz[3:] + "'"
+    output.set_metadata(
+        {
+            "title": "低标注预算下的半监督样本选择：RDSS 的缩小预算复现与诊断",
+            "author": "区颖欣；黄逸云；邓晓慧",
+            "subject": "深度学习课程期末项目复现报告",
+            "keywords": "半监督学习；样本选择；RDSS；FixMatch；复现研究",
+            "creator": "XeLaTeX with hyperref (ctex) / LaTeX",
+            "producer": "PyMuPDF",
+            "creationDate": pdf_date,
+            "modDate": pdf_date,
+        }
+    )
     target = DIST / OUT_NAME
     output.save(target)
     print(f"正文页数：{pymupdf.open(body).page_count}")
