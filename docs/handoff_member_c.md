@@ -181,28 +181,28 @@ CIFAR-10 无标注池 (50000) → CLIP ViT-B/32 特征 (50000×768, L2 归一化
 
 ## ⑧ 提交清单（指导书 §9.5）
 
-- [ ] PDF 文件名：`区颖欣202425330217-黄逸云202425330210-邓晓慧202425330207.pdf`
+- [x] PDF 文件名：`区颖欣202425330217-黄逸云202425330210-邓晓慧202425330207.pdf`
 - [x] 环境锁定文件：`requirements-lock.txt`（仓库根目录，已入库）。容器 `pip freeze`
       原样输出 + 头部记录了 Python 3.10.22、torch 2.14.1+cu130、CUDA 13.0、cuDNN 9.24、
       RTX 3090 24 GB、驱动 580.105.08，以及复现步骤；末行是本仓库自身的 editable 安装，
       用本地克隆时换成 `pip install -e .`
 - [x] GPU 原始输出：`docs/nvidia-smi.txt`（训练容器 2026-12-28 补采；12-01 建环境时只整理了
       硬件表、未保存原始文本，文件头已注明补采日期）
-- [ ] 答辩幻灯片（未做）
-- [ ] 图表脚本已入库，**不接受只贴截图**（规范 §5.4）
-- [ ] 第 1 页必须是课程封面（`assets/cover.pdf`），A4 版面
-- [ ] 附录包含：偏离总表、混淆矩阵（F5）、α 表（T4）、复现命令
+- [ ] 答辩幻灯片：小组确认本次不提交
+- [x] 图表脚本已入库，**不接受只贴截图**（规范 §5.4）：`scripts/plot_*.py` 与 `paper/figures/*.pdf` 均由脚本生成
+- [x] 第 1 页必须是课程封面（`assets/cover.pdf`），A4 版面
+- [x] 附录包含：偏离总表（表 A1）、混淆矩阵（图 A2 / 表 A2）、α 表（表 A3）、复现命令（附录 §A.5）
 
 ## ⑨ 容器、复现命令与黑名单
 
 **容器**（需校园网）：
 
 ```
-ssh -p 31741 root@172.26.14.81          # 或本地 ~/.ssh/config 的 Host rdss
-仓库 /data/rdss-ssl-course              # 主矩阵 + 主仓库
-实验副本 /data/exps/ablate_repo         # α 消融（HEAD a5e22cd）
-误差分析 /data/exps/err_ana_repo        # HEAD 1bbe065
-python /data/miniconda3/envs/rdss/bin/python
+ssh <user>@172.26.x.x -p <port>        # 完整地址与端口见课程平台，不入库
+仓库 <container>/rdss-ssl-course        # 主矩阵 + 主仓库
+实验副本 <container>/exps/ablate_repo   # α 消融（HEAD a5e22cd）
+误差分析 <container>/exps/err_ana_repo  # HEAD 1bbe065
+python <conda-env>/bin/python
 ```
 
 **收数（在仓库根目录）**：`bash scripts/collect_supplementary_runs.sh --require-repl`

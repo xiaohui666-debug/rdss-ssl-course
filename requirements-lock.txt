@@ -2,12 +2,12 @@
 #
 # 用途：记录产出全部报告数字（results/runs*、results/runs_err）的那套环境。
 # 生成方式：ssh 到训练容器后执行
-#     /data/miniconda3/envs/rdss/bin/pip freeze
+#     <conda-env>/bin/pip freeze
 # 内容为原样输出，除本段注释外未做任何改动。
 #
 # ── 容器与硬件 ────────────────────────────────────────────────
-#   主机        172.26.14.81:31741（校园网内，root）
-#   Python      3.10.22（conda 环境 /data/miniconda3/envs/rdss）
+#   主机        172.26.x.x:<port>（校园网内；完整地址按 docs/env.md 约定不入库）
+#   Python      3.10.22（conda 环境 <conda-env>）
 #   pip         26.2.2
 #   GPU         1 × NVIDIA GeForce RTX 3090（24 GB），驱动 580.105.08
 #   CUDA 运行时 13.0，cuDNN 9.24.0（torch.backends.cudnn.version() = 92400）

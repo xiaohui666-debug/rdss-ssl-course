@@ -329,8 +329,8 @@ m = 1000（每类 100 张为基准）：
 代码改动：`train` 增加 `--save-model`、`--detailed-eval`（混淆矩阵、每类召回、
 每类支持数）。默认关闭，不改变主矩阵 `metrics.json` 结构。
 
-做法：**不在 `/data/rdss-ssl-course` 原地改**——当时矩阵还在跑。已建独立副本
-`/data/exps/err_ana_repo`（代码锚点 `1bbe065`），只在副本里跑，产物写副本的
+做法：**不在容器仓库目录原地改**——当时矩阵还在跑。已建独立副本
+`<container>/exps/err_ana_repo`（代码锚点 `1bbe065`），只在副本里跑，产物写副本的
 `results/runs/`，跑完拷回主仓库并加 `_err` 后缀，`summarize.py` 会自动跳过。
 
 跑 3 组（random / kcenter / rdss，m250、sel0、trn0），约 4.6 h（3 × 91 min），
@@ -393,8 +393,7 @@ rdss 0.8626，说明 `--save-model`/`--detailed-eval` 只加产物、没有改�
   已跑完的 α 极值复现在**独立副本** `ablate_repo`（自带 `.git`，HEAD `a5e22cd`）里，
   主仓库 commit 不影响它记录的锚点；`results/runs_ablate` 与 `results/indices/*_a*.json`
   已于 12-08 02:51 全量回收（13 组，校验 PASS）。
-- **生成 T1 必须用分支版的 `scripts/summarize.py`**。容器 `/data/rdss-ssl-course`
-  上的同名脚本仍是 main 的旧版（`58937d4`，无校验）：直接跑会把
+- **生成 T1 必须用分支版的 `scripts/summarize.py`**。容器仓库目录上的同名脚本仍是 main 的旧版（`58937d4`，无校验）：直接跑会把
   `ref_mu1_kcenter_m250_sel0_trn0`（78.46%）算进 `kcenter_m250`（n = 7、均值
   83.40，正确值是 n = 6、84.22），并把 pilot 组当成一行独立实验。
   12-06 的 T1 已用本地分支版生成，打印两条 skip（pilot / ref），输出 6 行。
