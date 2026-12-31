@@ -20,7 +20,7 @@
 
 | 项目 | 版本 |
 | --- | --- |
-| conda 环境 | `/data/miniconda3/envs/rdss` |
+| conda 环境 | `<conda-env>`（容器内 conda 环境目录，完整路径不入库） |
 | Python | 3.10.22 |
 | torch | 2.14.1+cu130 |
 | torchvision | 0.29.2 |

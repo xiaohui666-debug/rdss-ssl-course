@@ -153,4 +153,4 @@
 ### 9.4 版本冻结与脱敏
 
 - 附注标签 `v1.0.0` 打在 `main` 收尾提交上（2026-12-31），对应最终论文、图表与结果文件。
-- 内网信息脱敏：`requirements-lock.txt`、`docs/nvidia-smi.txt`、`docs/handoff_member_c.md`、`docs/report_plan.md` 中的内网 IP、端口、`root@`、容器主机名与容器绝对路径改为 `172.26.x.x:<port>`、`<container>`、`<conda-env>` 等占位写法（`docs/env.md` 原本即按此约定）。`results/**/metrics.json` 的 `command` 字段保留原始容器路径作为运行证据，未改动。
+- 内网信息脱敏：`requirements-lock.txt`、`docs/nvidia-smi.txt`、`docs/handoff_member_c.md`、`docs/report_plan.md`、`docs/env.md`、`docs/course_deviations.md` 中的内网 IP、端口、`root@`、容器主机名与容器绝对路径改为 `172.26.x.x:<port>`、`<container>`、`<conda-env>` 等占位写法（`docs/env.md` 原本即按此约定）。`results/**/metrics.json` 的 `command` 字段与 `scripts/collect_supplementary_runs.sh` 的容器路径保留为运行证据与脚本默认值，未改动。

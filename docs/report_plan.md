@@ -69,7 +69,7 @@ m1000 写成“相对趋势同上”是错的，已改。因此 m1000 的负向*
 - 另有 **α 消融 13 组**（锚点 `a5e22cd`，与主矩阵分开统计）：首轮 5 组（m250 的 α=0、
   1；m1000 的 α=0、0.98、1，均 trn0）；12-07 补 m1000 的 α=0、α=1 各 trn1/trn2 共 4 组
   （20:13 已齐）；12-07 20:33 起补 m250 的 α=0、α=1 各 trn1/trn2 共 4 组，
-  **12-08 02:51 收齐**（`/data/exps/m250_repl.DONE`）。
+  **12-08 02:51 收齐**（容器内 `exps/m250_repl.DONE` 标记）。
   α=0.98 只有 m1000 的单点，属插值，不复现。
 - 单组实测 **92.5 min**（32 组 `train_seconds`：m250 十五组 91.3 ± 3.0、m1000 十七组
   93.6 ± 4.0，区间 87.0–103.3，合计 49.3 h；单步约 21 ms，T3 的方法×预算均值
@@ -335,7 +335,7 @@ m = 1000（每类 100 张为基准）：
 
 跑 3 组（random / kcenter / rdss，m250、sel0、trn0），约 4.6 h（3 × 91 min），
 **已于 12-05 05:41 全部完成**，产物回收为 `results/runs_err/{实验名}_err/metrics.json`
-（`model.pt` 留在容器 `/data/exps/err_ana_repo/results/runs/<实验名>/`，未入库）。
+（`model.pt` 留在容器实验副本的 `results/runs/<实验名>/`，未入库）。
 
 **对拍结果**：三组精度与主矩阵同名组**逐位相同**——random 0.8543、kcenter 0.8429、
 rdss 0.8626，说明 `--save-model`/`--detailed-eval` 只加产物、没有改变训练语义
@@ -377,11 +377,11 @@ rdss 0.8626，说明 `--save-model`/`--detailed-eval` 只加产物、没有改�
 
 运行保障（12-03 20:30 起在容器内常驻，报告“实验可靠性”一节可引用）：
 
-- `/data/exps/watchdog.sh`：每 120 s 检查一次。主矩阵脚本消失且无训练进程时**幂等重启**
+- 容器内 `exps/watchdog.sh`：每 120 s 检查一次。主矩阵脚本消失且无训练进程时**幂等重启**
   （`run_group` 见到 `metrics.json` 即跳过，只补缺的组），主矩阵完成后接管 rdss trn2
   一级；**绝不代写 summary 里的接力标记**，否则会误启下游队列。
-- `/data/exps/mirror_runs.sh`：每 10 min 把三个副本的 `results/` 镜像到
-  `/data/exps/backup/mirror/{main,ablate,err}`（分开存，因 err 与主矩阵 run 目录同名），
+- 容器内 `exps/mirror_runs.sh`：每 10 min 把三个副本的 `results/` 镜像到
+  `exps/backup/mirror/{main,ablate,err}`（分开存，因 err 与主矩阵 run 目录同名），
   每 6 h 打一个 tar、保留 8 份。
 - 结果收集：12-06 用三份 tar 分目录拉取（main / ablate / err），落到
   `results/runs/`、`results/runs_ablate/`、`results/runs_err/<实验名>_err/`，
