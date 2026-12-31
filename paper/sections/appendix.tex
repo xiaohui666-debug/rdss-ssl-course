@@ -127,7 +127,7 @@ $1$ & $0.0400$ & $1.48$ & $0.4784$ & $0.4588$ & 21 / 31 \\
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\linewidth]{figures/f8_alpha_projection.pdf}
+\includegraphics[width=0.82\linewidth]{figures/f8_alpha_projection.pdf}
 \caption{$\alpha$ 敏感性}
 \label{fig:alpha_projection}
 \end{figure}
@@ -140,7 +140,7 @@ $1$ & $0.0400$ & $1.48$ & $0.4784$ & $0.4588$ & 21 / 31 \\
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\linewidth]{figures/f9_duplicate_outlier.pdf}
+\includegraphics[width=0.72\linewidth]{figures/f9_duplicate_outlier.pdf}
 \caption{重复与离群样本分析}
 \label{fig:dupoutlier}
 \end{figure}
@@ -210,3 +210,7 @@ python scripts/summarize_ext.py
 正文表~\ref{tab:main}、表~\ref{tab:delta} 来自 \texttt{results/summary.csv}；表~\ref{tab:selection} 来自 \texttt{results/selection\_analysis\_m\{250,1000\}.md}；表~\ref{tab:alpha} 来自 $\alpha$ 消融的 \texttt{metrics.json} 与同种子默认组；表~\ref{tab:efficiency} 来自 \texttt{results/t3\_efficiency.csv}；表~\ref{tab:bias} 来自 \texttt{results/kernel\_bias.json}；逐类召回与混淆矩阵来自 \texttt{results/runs\_err/*\_err/metrics.json} 的 \texttt{final\_eval} 字段；表~\ref{tab:oracle} 与表~\ref{tab:longtail} 来自 \texttt{results\_exp/} 下的 \texttt{metrics.json}，由 \texttt{scripts/summarize\_ext.py} 汇总，按选中集合与训练种子去重计 $n$。所有图由仓库内脚本生成，未使用截图或手工绘制。
 
 实现位置的对应关系如下，供复核时定位：依赖快照为仓库根目录的 \texttt{requirements-lock.txt}，容器环境记录为 \texttt{docs/env.md}；汇总脚本为 \texttt{scripts/summarize.py}，训练配置追溯脚本为 \texttt{scripts/recipe\_table.py}，核矩阵稀疏度对照由 \texttt{scripts/verify\_official\_parity.py} 输出；每次运行的指标记录为 \texttt{metrics.json}，误差分析产物在 \texttt{results/runs\_err/}，训练配置追溯表为 \texttt{results/t6\_recipe.csv}。
+
+\section{生成式 AI 使用说明}
+
+本文在研究与写作过程中使用生成式 AI 助手辅助完成环境与依赖排查、代码和绘图脚本草案、单元测试与文档整理，以及语言润色。所有 AI 产出均由作者逐条核对，并通过代码审查、自动化测试和容器内真实运行验证；实验数据、结果解读与结论判断未由 AI 生成或决定。文中数值均取自 \texttt{results/} 下的原始记录，并经汇总脚本复算后写入。
